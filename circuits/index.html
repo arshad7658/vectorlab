@@ -1,0 +1,1704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VectorLab // Module 03: DC Circuits &amp; Internal Resistance</title>
+  <style>
+    :root {
+      --bg: #0A0A0A;
+      --surface: #111111;
+      --surface-elevated: #161616;
+      --border: #262626;
+      --border-strong: #3F3F46;
+      --text-primary: #FFFFFF;
+      --text-secondary: #A1A1AA;
+      --text-muted: #71717A;
+      --pass: #22C55E;
+      --pass-bg: rgba(34, 197, 94, 0.12);
+      --fail: #EF4444;
+      --fail-bg: rgba(239, 68, 68, 0.12);
+      --dot-color: #38BDF8;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* Header Bar */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      background-color: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-brand {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .hub-link {
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      text-decoration: none;
+      border: 1px solid var(--border);
+      background-color: var(--bg);
+      padding: 4px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .hub-link:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+      background-color: var(--surface-elevated);
+    }
+
+    .header-title {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--text-primary);
+      margin: 0;
+      line-height: 1.35;
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px;
+    }
+
+    .segmented button {
+      background: transparent;
+      color: var(--text-secondary);
+      border: none;
+      padding: 6px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      border-radius: 4px;
+      transition: background-color 0.15s, color 0.15s;
+    }
+
+    .segmented button.active {
+      background: var(--text-primary);
+      color: var(--bg);
+    }
+
+    .topology-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .topology-label {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    select {
+      background: var(--bg);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      cursor: pointer;
+      outline: none;
+    }
+
+    select:focus {
+      border-color: var(--text-primary);
+    }
+
+    /* Main Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: 65fr 35fr;
+      gap: 16px;
+      padding: 12px 20px;
+      max-width: 1600px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .pane-left, .pane-right {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    /* Canvas Container */
+    .canvas-card {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .canvas-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 4px;
+    }
+
+    .canvas-hint {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    .btn {
+      background: var(--surface-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--text-primary);
+      background: #1D1D1D;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--text-primary);
+      color: var(--bg);
+      border-color: var(--text-primary);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #E4E4E7;
+      border-color: #E4E4E7;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 260px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Telemetry Strip */
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .telemetry-cell {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .telemetry-label {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .telemetry-value {
+      font-family: var(--font-mono);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Controls */
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .control-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-row.hidden {
+      display: none;
+    }
+
+    .control-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .control-label {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .control-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .num-input {
+      width: 78px;
+      background: var(--bg);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 4px 8px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      text-align: right;
+      outline: none;
+    }
+
+    .num-input:focus {
+      border-color: var(--text-primary);
+    }
+
+    .num-input:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .unit-tag {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      min-width: 18px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--text-primary);
+      border: 2px solid var(--bg);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--text-primary);
+      border: 2px solid var(--bg);
+      cursor: pointer;
+    }
+
+    input[type="range"]:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Analytical Summary */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .summary-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+
+    .summary-item.full {
+      grid-column: 1 / -1;
+    }
+
+    .summary-item.hidden {
+      display: none;
+    }
+
+    .summary-k {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .summary-v {
+      font-family: var(--font-mono);
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .formula-note {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* Exam Mode */
+    .hidden {
+      display: none !important;
+    }
+
+    .seed-badge {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      padding: 3px 8px;
+      border-radius: 4px;
+      letter-spacing: 0.04em;
+    }
+
+    .problem-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      font-size: 0.86rem;
+      line-height: 1.55;
+      color: var(--text-primary);
+      margin-bottom: 14px;
+    }
+
+    .exam-inputs {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .exam-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .exam-field-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .exam-field label {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+
+    .exam-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .exam-input {
+      flex: 1;
+      min-width: 0;
+      background: var(--bg);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    .exam-input:focus {
+      border-color: var(--text-primary);
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 4px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .badge-pass {
+      color: var(--pass);
+      background: var(--pass-bg);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+
+    .badge-fail {
+      color: var(--fail);
+      background: var(--fail-bg);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .field-feedback {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      min-height: 1em;
+    }
+
+    .field-feedback.error {
+      color: var(--fail);
+    }
+
+    .exam-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .exam-actions .btn {
+      flex: 1;
+      padding: 9px 12px;
+    }
+
+    .validation-banner {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: var(--fail);
+      background: var(--fail-bg);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    /* Responsive Breakpoints */
+    @media (min-width: 1025px) {
+      .canvas-wrap {
+        aspect-ratio: auto;
+        height: clamp(320px, calc(100vh - 235px), 460px);
+      }
+    }
+
+    @media (max-width: 1024px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        padding: 12px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .header {
+        padding: 12px;
+      }
+      .header-title {
+        font-size: 0.75rem;
+      }
+      .telemetry-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .telemetry-cell:last-child {
+        grid-column: 1 / -1;
+      }
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-brand">
+      <a href="../index.html" class="hub-link" data-testid="nav-hub">← HUB</a>
+      <h1 class="header-title">VECTORLAB // MODULE 03: DC CIRCUITS &amp; INTERNAL RESISTANCE — CBSE &amp; ISC CLASS XII</h1>
+    </div>
+    <div class="header-controls">
+      <div class="segmented" role="group" aria-label="Operating Mode">
+        <button type="button" id="btn-mode-sandbox" data-testid="mode-sandbox" class="active">SANDBOX</button>
+        <button type="button" id="btn-mode-exam" data-testid="mode-exam">EXAM</button>
+      </div>
+      <div class="topology-wrap">
+        <label for="topology-select" class="topology-label">Topology</label>
+        <select id="topology-select" data-testid="topology-select">
+          <option value="Series">Series</option>
+          <option value="Parallel">Parallel</option>
+          <option value="Mixed">Mixed</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Pane: Schematic Canvas + Telemetry -->
+    <section class="pane-left">
+      <div class="card canvas-card">
+        <div class="canvas-toolbar">
+          <span class="card-title">Interactive Schematic</span>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span class="canvas-hint" id="canvas-hint">Click Switch K on canvas or button to toggle</span>
+            <button type="button" class="btn" id="btn-switch-toggle" data-testid="switch-toggle">Switch K: CLOSED</button>
+          </div>
+        </div>
+        <div class="canvas-wrap" id="canvas-wrap">
+          <canvas id="circuit-canvas"></canvas>
+        </div>
+
+        <div class="telemetry-strip" aria-label="Live Circuit Telemetry">
+          <div class="telemetry-cell">
+            <span class="telemetry-label">Switch K</span>
+            <span class="telemetry-value" id="tel-switch">CLOSED</span>
+          </div>
+          <div class="telemetry-cell">
+            <span class="telemetry-label">R<sub>ext</sub> (&#937;)</span>
+            <span class="telemetry-value" id="tel-rext">0.00 &#937;</span>
+          </div>
+          <div class="telemetry-cell">
+            <span class="telemetry-label">Current I (A)</span>
+            <span class="telemetry-value" id="tel-current">0.00 A</span>
+          </div>
+          <div class="telemetry-cell">
+            <span class="telemetry-label">Terminal V (V)</span>
+            <span class="telemetry-value" id="tel-voltage">0.00 V</span>
+          </div>
+          <div class="telemetry-cell">
+            <span class="telemetry-label">Lost Volts Ir (V)</span>
+            <span class="telemetry-value" id="tel-lost">0.00 V</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Pane: Controls & Exam Grader -->
+    <section class="pane-right">
+      <!-- Component Controls Card -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Circuit Parameters</h2>
+          <span class="seed-badge hidden" id="params-locked-badge">LOCKED (EXAM)</span>
+        </div>
+        <div class="control-group">
+          <div class="control-row">
+            <div class="control-head">
+              <label class="control-label" for="slider-E">Cell EMF (E)</label>
+              <div class="control-input-wrap">
+                <input type="number" class="num-input" id="num-E" min="2" max="24" step="0.5" value="12" />
+                <span class="unit-tag">V</span>
+              </div>
+            </div>
+            <input type="range" id="slider-E" min="2" max="24" step="0.5" value="12" />
+          </div>
+
+          <div class="control-row">
+            <div class="control-head">
+              <label class="control-label" for="slider-r">Internal Resistance (r)</label>
+              <div class="control-input-wrap">
+                <input type="number" class="num-input" id="num-r" min="0.2" max="5.0" step="0.1" value="1.0" />
+                <span class="unit-tag">&#937;</span>
+              </div>
+            </div>
+            <input type="range" id="slider-r" min="0.2" max="5.0" step="0.1" value="1.0" />
+          </div>
+
+          <div class="control-row">
+            <div class="control-head">
+              <label class="control-label" for="slider-R1">Resistor R<sub>1</sub></label>
+              <div class="control-input-wrap">
+                <input type="number" class="num-input" id="num-R1" min="2" max="40" step="0.5" value="4" />
+                <span class="unit-tag">&#937;</span>
+              </div>
+            </div>
+            <input type="range" id="slider-R1" min="2" max="40" step="0.5" value="4" />
+          </div>
+
+          <div class="control-row">
+            <div class="control-head">
+              <label class="control-label" for="slider-R2">Resistor R<sub>2</sub></label>
+              <div class="control-input-wrap">
+                <input type="number" class="num-input" id="num-R2" min="2" max="40" step="0.5" value="6" />
+                <span class="unit-tag">&#937;</span>
+              </div>
+            </div>
+            <input type="range" id="slider-R2" min="2" max="40" step="0.5" value="6" />
+          </div>
+
+          <div class="control-row hidden" id="row-R3">
+            <div class="control-head">
+              <label class="control-label" for="slider-R3">Resistor R<sub>3</sub></label>
+              <div class="control-input-wrap">
+                <input type="number" class="num-input" id="num-R3" min="2" max="40" step="0.5" value="12" />
+                <span class="unit-tag">&#937;</span>
+              </div>
+            </div>
+            <input type="range" id="slider-R3" min="2" max="40" step="0.5" value="12" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Sandbox Analytical Summary Card -->
+      <div class="card" id="analytical-card">
+        <div class="card-header">
+          <h2 class="card-title">Analytical Summary</h2>
+        </div>
+        <div class="summary-grid">
+          <div class="summary-item">
+            <div class="summary-k">Equivalent R<sub>ext</sub></div>
+            <div class="summary-v" id="sum-rext">10.00 &#937;</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-k">Main Current I = E / (R<sub>ext</sub> + r)</div>
+            <div class="summary-v" id="sum-I">1.09 A</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-k">Terminal Voltage V = E &minus; Ir</div>
+            <div class="summary-v" id="sum-V">10.91 V</div>
+          </div>
+          <div class="summary-item">
+            <div class="summary-k">Lost Volts (Ir)</div>
+            <div class="summary-v" id="sum-lost">1.09 V</div>
+          </div>
+          <div class="summary-item hidden" id="sum-branch1-wrap">
+            <div class="summary-k" id="sum-branch1-label">Branch Current I<sub>1</sub></div>
+            <div class="summary-v" id="sum-I1">0.00 A</div>
+          </div>
+          <div class="summary-item hidden" id="sum-branch2-wrap">
+            <div class="summary-k" id="sum-branch2-label">Branch Current I<sub>2</sub></div>
+            <div class="summary-v" id="sum-I2">0.00 A</div>
+          </div>
+        </div>
+        <div class="formula-note" id="formula-note">
+          Series: R<sub>ext</sub> = R<sub>1</sub> + R<sub>2</sub> &nbsp;|&nbsp; I = E / (R<sub>ext</sub> + r) &nbsp;|&nbsp; V = E &minus; Ir
+        </div>
+      </div>
+
+      <!-- Exam Mode Grader Card -->
+      <div class="card hidden" id="exam-card">
+        <div class="card-header">
+          <h2 class="card-title">CBSE / ISC Exam Grader</h2>
+          <span class="seed-badge" id="exam-seed-badge">SEED #0000</span>
+        </div>
+
+        <div class="problem-box" id="exam-problem-text"></div>
+
+        <form id="exam-form" novalidate>
+          <div class="exam-inputs">
+            <div class="exam-field">
+              <div class="exam-field-head">
+                <label for="input-R">1. Equivalent External Resistance R<sub>ext</sub> (&#937;)</label>
+                <span class="badge hidden" id="grade-status-R" data-testid="grade-status-R"></span>
+              </div>
+              <div class="exam-input-row">
+                <input type="text" inputmode="decimal" class="exam-input" id="input-R" data-testid="input-R" placeholder="e.g. 10.00" autocomplete="off" />
+                <span class="unit-tag">&#937;</span>
+              </div>
+              <div class="field-feedback" id="feedback-R"></div>
+            </div>
+
+            <div class="exam-field">
+              <div class="exam-field-head">
+                <label for="input-I">2. Main Circuit Current I (A)</label>
+                <span class="badge hidden" id="grade-status-I" data-testid="grade-status-I"></span>
+              </div>
+              <div class="exam-input-row">
+                <input type="text" inputmode="decimal" class="exam-input" id="input-I" data-testid="input-I" placeholder="e.g. 1.09" autocomplete="off" />
+                <span class="unit-tag">A</span>
+              </div>
+              <div class="field-feedback" id="feedback-I"></div>
+            </div>
+
+            <div class="exam-field">
+              <div class="exam-field-head">
+                <label for="input-V">3. Terminal Potential Difference V (V)</label>
+                <span class="badge hidden" id="grade-status-V" data-testid="grade-status-V"></span>
+              </div>
+              <div class="exam-input-row">
+                <input type="text" inputmode="decimal" class="exam-input" id="input-V" data-testid="input-V" placeholder="e.g. 10.91" autocomplete="off" />
+                <span class="unit-tag">V</span>
+              </div>
+              <div class="field-feedback" id="feedback-V"></div>
+            </div>
+          </div>
+
+          <div class="exam-actions">
+            <button type="submit" class="btn btn-primary" id="btn-submit-exam" data-testid="submit-exam">Submit Answer</button>
+            <button type="button" class="btn" id="btn-new-question" data-testid="new-question">New Question</button>
+          </div>
+          <div class="validation-banner hidden" id="exam-validation-msg"></div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // --- State ---
+      const state = {
+        mode: 'sandbox', // 'sandbox' | 'exam'
+        topology: 'Series', // 'Series' | 'Parallel' | 'Mixed'
+        switchClosed: true,
+        seed: 7314,
+        params: {
+          E: 12,
+          r: 1.0,
+          R1: 4,
+          R2: 6,
+          R3: 12
+        },
+        examSubmitted: false,
+        lastGradeResult: null
+      };
+
+      // --- Physics Engine ---
+      function computeGroundTruth() {
+        const { E, r, R1, R2, R3 } = state.params;
+        let R_ext = 0;
+        if (state.topology === 'Series') {
+          R_ext = R1 + R2;
+        } else if (state.topology === 'Parallel') {
+          R_ext = (R1 * R2) / (R1 + R2);
+        } else {
+          R_ext = R1 + (R2 * R3) / (R2 + R3);
+        }
+
+        if (!state.switchClosed) {
+          return {
+            R_ext,
+            I: 0,
+            I1: state.topology === 'Series' ? null : 0,
+            I2: state.topology === 'Series' ? null : 0,
+            V: E,
+            lostVolts: 0
+          };
+        }
+
+        const I = E / (R_ext + r);
+        const lostVolts = I * r;
+        const V = E - lostVolts;
+        let I1 = null;
+        let I2 = null;
+
+        if (state.topology === 'Parallel') {
+          I1 = V / R1;
+          I2 = V / R2;
+        } else if (state.topology === 'Mixed') {
+          const Vp = I * ((R2 * R3) / (R2 + R3));
+          I1 = Vp / R2;
+          I2 = Vp / R3;
+        }
+
+        return { R_ext, I, I1, I2, V, lostVolts };
+      }
+
+      // Read-only global QA hook
+      Object.defineProperty(window, '__VECTOR_STATE__', {
+        enumerable: true,
+        configurable: false,
+        get() {
+          const truth = computeGroundTruth();
+          return {
+            mode: state.mode,
+            topology: state.topology,
+            switchClosed: state.switchClosed,
+            seed: state.seed,
+            params: { ...state.params },
+            groundTruth: {
+              R_ext: truth.R_ext,
+              I: truth.I,
+              I1: truth.I1,
+              I2: truth.I2,
+              V: truth.V,
+              lostVolts: truth.lostVolts
+            },
+            lastGradeResult: state.lastGradeResult ? JSON.parse(JSON.stringify(state.lastGradeResult)) : null
+          };
+        }
+      });
+
+      // --- DOM References ---
+      const els = {
+        btnSandbox: document.getElementById('btn-mode-sandbox'),
+        btnExam: document.getElementById('btn-mode-exam'),
+        topologySelect: document.getElementById('topology-select'),
+        btnSwitch: document.getElementById('btn-switch-toggle'),
+        canvasHint: document.getElementById('canvas-hint'),
+        canvasWrap: document.getElementById('canvas-wrap'),
+        canvas: document.getElementById('circuit-canvas'),
+        telSwitch: document.getElementById('tel-switch'),
+        telRext: document.getElementById('tel-rext'),
+        telCurrent: document.getElementById('tel-current'),
+        telVoltage: document.getElementById('tel-voltage'),
+        telLost: document.getElementById('tel-lost'),
+        paramsLockedBadge: document.getElementById('params-locked-badge'),
+        rowR3: document.getElementById('row-R3'),
+        analyticalCard: document.getElementById('analytical-card'),
+        sumRext: document.getElementById('sum-rext'),
+        sumI: document.getElementById('sum-I'),
+        sumV: document.getElementById('sum-V'),
+        sumLost: document.getElementById('sum-lost'),
+        sumBranch1Wrap: document.getElementById('sum-branch1-wrap'),
+        sumBranch2Wrap: document.getElementById('sum-branch2-wrap'),
+        sumBranch1Label: document.getElementById('sum-branch1-label'),
+        sumBranch2Label: document.getElementById('sum-branch2-label'),
+        sumI1: document.getElementById('sum-I1'),
+        sumI2: document.getElementById('sum-I2'),
+        formulaNote: document.getElementById('formula-note'),
+        examCard: document.getElementById('exam-card'),
+        examSeedBadge: document.getElementById('exam-seed-badge'),
+        examProblemText: document.getElementById('exam-problem-text'),
+        examForm: document.getElementById('exam-form'),
+        inputR: document.getElementById('input-R'),
+        inputI: document.getElementById('input-I'),
+        inputV: document.getElementById('input-V'),
+        statusR: document.getElementById('grade-status-R'),
+        statusI: document.getElementById('grade-status-I'),
+        statusV: document.getElementById('grade-status-V'),
+        feedbackR: document.getElementById('feedback-R'),
+        feedbackI: document.getElementById('feedback-I'),
+        feedbackV: document.getElementById('feedback-V'),
+        btnNewQuestion: document.getElementById('btn-new-question'),
+        examValidationMsg: document.getElementById('exam-validation-msg')
+      };
+
+      const paramConfigs = [
+        { key: 'E', min: 2, max: 24, step: 0.5 },
+        { key: 'r', min: 0.2, max: 5.0, step: 0.1 },
+        { key: 'R1', min: 2, max: 40, step: 0.5 },
+        { key: 'R2', min: 2, max: 40, step: 0.5 },
+        { key: 'R3', min: 2, max: 40, step: 0.5 }
+      ].map(cfg => ({
+        ...cfg,
+        slider: document.getElementById(`slider-${cfg.key}`),
+        num: document.getElementById(`num-${cfg.key}`)
+      }));
+
+      // --- Seeded PRNG ---
+      function mulberry32(a) {
+        return function() {
+          let t = (a += 0x6D2B79F5);
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function pickStep(rng, min, max, step) {
+        const count = Math.round((max - min) / step);
+        const idx = Math.floor(rng() * (count + 1));
+        return Number((min + idx * step).toFixed(2));
+      }
+
+      function generateQuestion(forcedTopology = null) {
+        state.seed = Math.floor(1000 + Math.random() * 9000);
+        const rng = mulberry32(state.seed);
+        const topologies = ['Series', 'Parallel', 'Mixed'];
+        state.topology = forcedTopology || topologies[Math.floor(rng() * topologies.length)];
+        els.topologySelect.value = state.topology;
+
+        state.params.E = pickStep(rng, 4, 24, 1);
+        state.params.r = pickStep(rng, 0.4, 4.0, 0.2);
+        state.params.R1 = pickStep(rng, 2, 24, 1);
+        state.params.R2 = pickStep(rng, 2, 24, 1);
+        state.params.R3 = pickStep(rng, 2, 24, 1);
+
+        state.switchClosed = true;
+        state.examSubmitted = false;
+        state.lastGradeResult = null;
+
+        clearExamInputsAndFeedback();
+        syncControlsFromState();
+        renderExamProblem();
+        updateUI();
+      }
+
+      function clearExamInputsAndFeedback() {
+        [els.inputR, els.inputI, els.inputV].forEach(inp => { inp.value = ''; });
+        [els.statusR, els.statusI, els.statusV].forEach(badge => {
+          badge.className = 'badge hidden';
+          badge.textContent = '';
+        });
+        [els.feedbackR, els.feedbackI, els.feedbackV].forEach(fb => {
+          fb.className = 'field-feedback';
+          fb.textContent = '';
+        });
+        els.examValidationMsg.classList.add('hidden');
+        els.examValidationMsg.textContent = '';
+      }
+
+      function renderExamProblem() {
+        const { E, r, R1, R2, R3 } = state.params;
+        els.examSeedBadge.textContent = `SEED #${state.seed}`;
+        let netDesc = '';
+        if (state.topology === 'Series') {
+          netDesc = `two external resistors <strong>R<sub>1</sub> = ${R1} &#937;</strong> and <strong>R<sub>2</sub> = ${R2} &#937;</strong> connected in <strong>series</strong>`;
+        } else if (state.topology === 'Parallel') {
+          netDesc = `two external resistors <strong>R<sub>1</sub> = ${R1} &#937;</strong> and <strong>R<sub>2</sub> = ${R2} &#937;</strong> connected in <strong>parallel</strong>`;
+        } else {
+          netDesc = `resistor <strong>R<sub>1</sub> = ${R1} &#937;</strong> connected in <strong>series</strong> with the <strong>parallel</strong> combination of <strong>R<sub>2</sub> = ${R2} &#937;</strong> and <strong>R<sub>3</sub> = ${R3} &#937;</strong>`;
+        }
+
+        els.examProblemText.innerHTML =
+          `A cell of EMF <strong>E = ${E.toFixed(1)} V</strong> and internal resistance <strong>r = ${r.toFixed(1)} &#937;</strong> ` +
+          `is connected to ${netDesc}. With switch <strong>K closed</strong>, calculate: ` +
+          `(1) equivalent external resistance <strong>R<sub>ext</sub></strong>, ` +
+          `(2) main circuit current <strong>I</strong>, and ` +
+          `(3) terminal potential difference <strong>V</strong> across the cell.`;
+      }
+
+      // --- UI Synchronization ---
+      function syncControlsFromState() {
+        paramConfigs.forEach(cfg => {
+          const val = state.params[cfg.key];
+          cfg.slider.value = val;
+          cfg.num.value = val;
+        });
+      }
+
+      function isMasked() {
+        return state.mode === 'exam' && !state.examSubmitted;
+      }
+
+      function updateUI() {
+        const truth = computeGroundTruth();
+        const masked = isMasked();
+        const isExam = state.mode === 'exam';
+
+        // Mode buttons
+        els.btnSandbox.classList.toggle('active', !isExam);
+        els.btnExam.classList.toggle('active', isExam);
+
+        // R3 visibility
+        els.rowR3.classList.toggle('hidden', state.topology !== 'Mixed');
+
+        // Lock controls in Exam mode
+        paramConfigs.forEach(cfg => {
+          cfg.slider.disabled = isExam;
+          cfg.num.disabled = isExam;
+        });
+        els.paramsLockedBadge.classList.toggle('hidden', !isExam);
+        els.btnSwitch.disabled = isExam;
+        els.btnSwitch.textContent = `Switch K: ${state.switchClosed ? 'CLOSED' : 'OPEN'}`;
+        els.canvasHint.textContent = isExam
+          ? 'Switch K is locked CLOSED in Exam Mode'
+          : 'Click Switch K on canvas or button to toggle';
+
+        // Cards visibility
+        els.analyticalCard.classList.toggle('hidden', isExam);
+        els.examCard.classList.toggle('hidden', !isExam);
+
+        // Telemetry Strip
+        els.telSwitch.textContent = state.switchClosed ? 'CLOSED' : 'OPEN';
+        if (masked) {
+          els.telRext.textContent = '--.-- \u03A9';
+          els.telCurrent.textContent = '--.--- A';
+          els.telVoltage.textContent = '--.--- V';
+          els.telLost.textContent = '--.--- V';
+        } else {
+          els.telRext.textContent = `${truth.R_ext.toFixed(2)} \u03A9`;
+          els.telCurrent.textContent = `${truth.I.toFixed(3)} A`;
+          els.telVoltage.textContent = `${truth.V.toFixed(3)} V`;
+          els.telLost.textContent = `${truth.lostVolts.toFixed(3)} V`;
+        }
+
+        // Analytical Summary Card
+        els.sumRext.textContent = `${truth.R_ext.toFixed(2)} \u03A9`;
+        els.sumI.textContent = `${truth.I.toFixed(3)} A`;
+        els.sumV.textContent = `${truth.V.toFixed(3)} V`;
+        els.sumLost.textContent = `${truth.lostVolts.toFixed(3)} V`;
+
+        const showBranches = state.topology !== 'Series';
+        els.sumBranch1Wrap.classList.toggle('hidden', !showBranches);
+        els.sumBranch2Wrap.classList.toggle('hidden', !showBranches);
+        if (showBranches) {
+          if (state.topology === 'Parallel') {
+            els.sumBranch1Label.innerHTML = 'Branch Current I<sub>1</sub> (R<sub>1</sub>)';
+            els.sumBranch2Label.innerHTML = 'Branch Current I<sub>2</sub> (R<sub>2</sub>)';
+          } else {
+            els.sumBranch1Label.innerHTML = 'Branch Current I<sub>1</sub> (R<sub>2</sub>)';
+            els.sumBranch2Label.innerHTML = 'Branch Current I<sub>2</sub> (R<sub>3</sub>)';
+          }
+          els.sumI1.textContent = `${truth.I1.toFixed(3)} A`;
+          els.sumI2.textContent = `${truth.I2.toFixed(3)} A`;
+        }
+
+        if (state.topology === 'Series') {
+          els.formulaNote.innerHTML = 'Series: R<sub>ext</sub> = R<sub>1</sub> + R<sub>2</sub> &nbsp;|&nbsp; I = E / (R<sub>ext</sub> + r) &nbsp;|&nbsp; V = E &minus; Ir';
+        } else if (state.topology === 'Parallel') {
+          els.formulaNote.innerHTML = 'Parallel: R<sub>ext</sub> = (R<sub>1</sub>R<sub>2</sub>) / (R<sub>1</sub> + R<sub>2</sub>) &nbsp;|&nbsp; I<sub>1</sub> = V / R<sub>1</sub>, I<sub>2</sub> = V / R<sub>2</sub>';
+        } else {
+          els.formulaNote.innerHTML = 'Mixed: R<sub>ext</sub> = R<sub>1</sub> + (R<sub>2</sub>R<sub>3</sub>) / (R<sub>2</sub> + R<sub>3</sub>) &nbsp;|&nbsp; I = I<sub>1</sub> + I<sub>2</sub>';
+        }
+      }
+
+      // --- Event Listeners ---
+      els.btnSandbox.addEventListener('click', () => {
+        if (state.mode === 'sandbox') return;
+        state.mode = 'sandbox';
+        updateUI();
+      });
+
+      els.btnExam.addEventListener('click', () => {
+        if (state.mode === 'exam') return;
+        state.mode = 'exam';
+        generateQuestion(state.topology);
+      });
+
+      els.topologySelect.addEventListener('change', (e) => {
+        const nextTopo = e.target.value;
+        if (state.mode === 'exam') {
+          generateQuestion(nextTopo);
+        } else {
+          state.topology = nextTopo;
+          updateUI();
+        }
+      });
+
+      function toggleSwitch() {
+        if (state.mode === 'exam') return;
+        state.switchClosed = !state.switchClosed;
+        updateUI();
+      }
+
+      els.btnSwitch.addEventListener('click', toggleSwitch);
+
+      paramConfigs.forEach(cfg => {
+        cfg.slider.addEventListener('input', () => {
+          if (state.mode === 'exam') return;
+          const val = parseFloat(cfg.slider.value);
+          state.params[cfg.key] = val;
+          cfg.num.value = val;
+          updateUI();
+        });
+
+        cfg.num.addEventListener('input', () => {
+          if (state.mode === 'exam') return;
+          const raw = parseFloat(cfg.num.value);
+          if (!Number.isFinite(raw)) return;
+          const clamped = Math.min(cfg.max, Math.max(cfg.min, raw));
+          state.params[cfg.key] = clamped;
+          cfg.slider.value = clamped;
+          updateUI();
+        });
+
+        cfg.num.addEventListener('blur', () => {
+          cfg.num.value = state.params[cfg.key];
+        });
+      });
+
+      els.btnNewQuestion.addEventListener('click', () => {
+        generateQuestion();
+      });
+
+      // --- Exam Grading ---
+      function parsePositiveNumber(str) {
+        const trimmed = str.trim();
+        if (trimmed === '') return { valid: false, reason: 'Required' };
+        if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(trimmed)) {
+          return { valid: false, reason: 'Enter a valid number' };
+        }
+        const val = Number(trimmed);
+        if (!Number.isFinite(val)) return { valid: false, reason: 'Invalid number' };
+        if (val < 0) return { valid: false, reason: 'Must be non-negative' };
+        return { valid: true, value: val };
+      }
+
+      function gradeField(parsed, truth, unit, statusEl, feedbackEl, decimals = 2) {
+        const relErr = truth === 0 ? Math.abs(parsed.value) : Math.abs(parsed.value - truth) / Math.abs(truth);
+        const pctErr = relErr * 100;
+        const pass = relErr <= 0.015;
+        statusEl.textContent = pass ? 'PASS' : 'FAIL';
+        statusEl.className = `badge ${pass ? 'badge-pass' : 'badge-fail'}`;
+        feedbackEl.className = 'field-feedback';
+        feedbackEl.textContent = `Exact: ${truth.toFixed(decimals)} ${unit} | Error: ${pctErr.toFixed(2)}%`;
+        return {
+          pass,
+          submitted: parsed.value,
+          expected: truth,
+          percentError: Number(pctErr.toFixed(4))
+        };
+      }
+
+      els.examForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const pR = parsePositiveNumber(els.inputR.value);
+        const pI = parsePositiveNumber(els.inputI.value);
+        const pV = parsePositiveNumber(els.inputV.value);
+
+        let hasError = false;
+        const checks = [
+          { parsed: pR, fb: els.feedbackR, st: els.statusR },
+          { parsed: pI, fb: els.feedbackI, st: els.statusI },
+          { parsed: pV, fb: els.feedbackV, st: els.statusV }
+        ];
+
+        checks.forEach(({ parsed, fb, st }) => {
+          if (!parsed.valid) {
+            hasError = true;
+            fb.className = 'field-feedback error';
+            fb.textContent = parsed.reason;
+            st.className = 'badge hidden';
+          }
+        });
+
+        if (hasError) {
+          els.examValidationMsg.textContent = 'Please enter valid non-negative numeric values for all three fields.';
+          els.examValidationMsg.classList.remove('hidden');
+          return;
+        }
+
+        els.examValidationMsg.classList.add('hidden');
+        const truth = computeGroundTruth();
+        const resR = gradeField(pR, truth.R_ext, '\u03A9', els.statusR, els.feedbackR, 2);
+        const resI = gradeField(pI, truth.I, 'A', els.statusI, els.feedbackI, 3);
+        const resV = gradeField(pV, truth.V, 'V', els.statusV, els.feedbackV, 3);
+
+        state.examSubmitted = true;
+        state.lastGradeResult = {
+          passedAll: resR.pass && resI.pass && resV.pass,
+          R_ext: resR,
+          I: resI,
+          V: resV
+        };
+
+        updateUI();
+      });
+
+      // --- Canvas Schematic Renderer ---
+      const ctx = els.canvas.getContext('2d');
+      const LOGICAL_W = 800;
+      const LOGICAL_H = 480;
+      const SWITCH_HITBOX = { x: 240, y: 55, w: 90, h: 65 };
+
+      let animOffset = 0;
+      let lastFrameTime = performance.now();
+      let renderTransform = { scale: 1, offsetX: 0, offsetY: 0 };
+
+      function resizeCanvas() {
+        const rect = els.canvasWrap.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+        const dpr = window.devicePixelRatio || 1;
+        els.canvas.width = Math.round(rect.width * dpr);
+        els.canvas.height = Math.round(rect.height * dpr);
+
+        const scale = Math.min(rect.width / LOGICAL_W, rect.height / LOGICAL_H);
+        const offsetX = (rect.width - LOGICAL_W * scale) / 2;
+        const offsetY = (rect.height - LOGICAL_H * scale) / 2;
+        renderTransform = { scale, offsetX, offsetY, dpr, cssW: rect.width, cssH: rect.height };
+      }
+
+      const resizeObserver = new ResizeObserver(resizeCanvas);
+      resizeObserver.observe(els.canvasWrap);
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      function clientToLogical(clientX, clientY) {
+        const rect = els.canvas.getBoundingClientRect();
+        const x = (clientX - rect.left - renderTransform.offsetX) / renderTransform.scale;
+        const y = (clientY - rect.top - renderTransform.offsetY) / renderTransform.scale;
+        return { x, y };
+      }
+
+      function inSwitchHitbox(pt) {
+        return (
+          pt.x >= SWITCH_HITBOX.x &&
+          pt.x <= SWITCH_HITBOX.x + SWITCH_HITBOX.w &&
+          pt.y >= SWITCH_HITBOX.y &&
+          pt.y <= SWITCH_HITBOX.y + SWITCH_HITBOX.h
+        );
+      }
+
+      els.canvas.addEventListener('mousemove', (e) => {
+        if (state.mode === 'exam') {
+          els.canvas.style.cursor = 'default';
+          return;
+        }
+        const pt = clientToLogical(e.clientX, e.clientY);
+        els.canvas.style.cursor = inSwitchHitbox(pt) ? 'pointer' : 'default';
+      });
+
+      els.canvas.addEventListener('click', (e) => {
+        if (state.mode === 'exam') return;
+        const pt = clientToLogical(e.clientX, e.clientY);
+        if (inSwitchHitbox(pt)) {
+          toggleSwitch();
+        }
+      });
+
+      // Drawing Helpers
+      function drawWire(points) {
+        ctx.beginPath();
+        ctx.moveTo(points[0][0], points[0][1]);
+        for (let i = 1; i < points.length; i++) {
+          ctx.lineTo(points[i][0], points[i][1]);
+        }
+        ctx.strokeStyle = '#E4E4E7';
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+      }
+
+      function drawNode(x, y, radius = 4) {
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+      }
+
+      function drawResistorH(cx, cy, width, label, valueText) {
+        const half = width / 2;
+        const x0 = cx - half;
+        // Clear wire underneath
+        ctx.fillStyle = '#0A0A0A';
+        ctx.fillRect(x0, cy - 12, width, 24);
+
+        // Zig-zag
+        const teeth = 6;
+        const step = width / teeth;
+        ctx.beginPath();
+        ctx.moveTo(x0, cy);
+        for (let i = 0; i < teeth; i++) {
+          const sx = x0 + i * step;
+          ctx.lineTo(sx + step * 0.25, cy - 9);
+          ctx.lineTo(sx + step * 0.75, cy + 9);
+          ctx.lineTo(sx + step, cy);
+        }
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '600 13px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(label, cx, cy - 18);
+        ctx.fillStyle = '#A1A1AA';
+        ctx.font = '500 12px "JetBrains Mono", monospace';
+        ctx.fillText(valueText, cx, cy + 25);
+      }
+
+      function drawResistorV(cx, cy, height, label, valueText) {
+        const half = height / 2;
+        const y0 = cy - half;
+        ctx.fillStyle = '#0A0A0A';
+        ctx.fillRect(cx - 12, y0, 24, height);
+
+        const teeth = 5;
+        const step = height / teeth;
+        ctx.beginPath();
+        ctx.moveTo(cx, y0);
+        for (let i = 0; i < teeth; i++) {
+          const sy = y0 + i * step;
+          ctx.lineTo(cx - 8, sy + step * 0.25);
+          ctx.lineTo(cx + 8, sy + step * 0.75);
+          ctx.lineTo(cx, sy + step);
+        }
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '600 13px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(label, cx + 14, cy - 2);
+        ctx.fillStyle = '#A1A1AA';
+        ctx.font = '500 11px "JetBrains Mono", monospace';
+        ctx.fillText(valueText, cx + 14, cy + 14);
+      }
+
+      function drawMeter(cx, cy, symbol, readoutText, placement = 'top') {
+        ctx.beginPath();
+        ctx.arc(cx, cy, 20, 0, Math.PI * 2);
+        ctx.fillStyle = '#111111';
+        ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '700 15px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(symbol, cx, cy + 1);
+        ctx.textBaseline = 'alphabetic';
+
+        // Digital Readout Box
+        const boxW = 88;
+        const boxH = 24;
+        let bx = cx - boxW / 2;
+        let by = placement === 'top' ? cy - 52 : cy + 28;
+        if (placement === 'left') {
+          bx = cx - boxW - 26;
+          by = cy - boxH / 2;
+        }
+
+        ctx.fillStyle = '#111111';
+        ctx.strokeStyle = '#3F3F46';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, boxW, boxH, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '600 12px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(readoutText, bx + boxW / 2, by + boxH / 2 + 1);
+        ctx.textBaseline = 'alphabetic';
+      }
+
+      function drawSwitch(x1, x2, y) {
+        // Clear wire between x1 and x2
+        ctx.fillStyle = '#0A0A0A';
+        ctx.fillRect(x1, y - 20, x2 - x1, 40);
+
+        drawNode(x1, y, 4);
+        drawNode(x2, y, 4);
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y);
+        if (state.switchClosed) {
+          ctx.lineTo(x2, y);
+        } else {
+          ctx.lineTo(x2 - 6, y - 22);
+        }
+        ctx.strokeStyle = state.switchClosed ? '#22C55E' : '#EF4444';
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '600 13px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`K (${state.switchClosed ? 'CLOSED' : 'OPEN'})`, (x1 + x2) / 2, y - 28);
+      }
+
+      function drawCellBox(x, yTop, yBot) {
+        // Dashed boundary box enclosing cell E and internal resistance r
+        const boxTop = yTop + 14;
+        const boxBot = yBot - 36;
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = '#71717A';
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(x - 44, boxTop, 126, boxBot - boxTop);
+        ctx.restore();
+
+        // Clear wire inside cell symbol
+        const cellY = yTop + 60;
+        ctx.fillStyle = '#0A0A0A';
+        ctx.fillRect(x - 16, cellY - 8, 32, 16);
+
+        // Long thin positive plate
+        ctx.beginPath();
+        ctx.moveTo(x - 16, cellY - 6);
+        ctx.lineTo(x + 16, cellY - 6);
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        // Short thick negative plate
+        ctx.beginPath();
+        ctx.moveTo(x - 9, cellY + 6);
+        ctx.lineTo(x + 9, cellY + 6);
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        // Polarity & EMF label (padded inside dashed box)
+        ctx.fillStyle = '#A1A1AA';
+        ctx.font = '700 12px "JetBrains Mono", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText('+', x - 20, cellY - 4);
+        ctx.fillText('-', x - 20, cellY + 12);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.textAlign = 'left';
+        ctx.fillText(`E=${state.params.E.toFixed(1)}V`, x + 22, cellY + 4);
+
+        // Internal resistor r (padded inside dashed box)
+        drawResistorV(x, yTop + 130, 46, 'r', `${state.params.r.toFixed(1)}\u03A9`);
+
+        // Terminal nodes
+        drawNode(x, yTop, 4.5);
+        drawNode(x, yBot, 4.5);
+
+        // CELL (E, r) label 12px below the bottom dashed border, in open space
+        ctx.fillStyle = '#71717A';
+        ctx.font = '600 11px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('CELL (E, r)', x + 10, boxBot + 16);
+      }
+
+      function drawDotsAlongPath(points, offset, spacing = 30) {
+        // Compute segment lengths
+        let totalLen = 0;
+        const segs = [];
+        for (let i = 0; i < points.length - 1; i++) {
+          const dx = points[i + 1][0] - points[i][0];
+          const dy = points[i + 1][1] - points[i][1];
+          const len = Math.hypot(dx, dy);
+          segs.push({ x0: points[i][0], y0: points[i][1], dx, dy, len });
+          totalLen += len;
+        }
+        if (totalLen === 0) return;
+
+        let dist = ((offset % spacing) + spacing) % spacing;
+        while (dist < totalLen) {
+          let rem = dist;
+          for (const s of segs) {
+            if (rem <= s.len) {
+              const t = rem / s.len;
+              const px = s.x0 + s.dx * t;
+              const py = s.y0 + s.dy * t;
+              ctx.beginPath();
+              ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+              ctx.fillStyle = '#38BDF8';
+              ctx.fill();
+              break;
+            }
+            rem -= s.len;
+          }
+          dist += spacing;
+        }
+      }
+
+      function renderFrame(now) {
+        const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
+        lastFrameTime = now;
+
+        const truth = computeGroundTruth();
+        const masked = isMasked();
+        const animateCurrent = state.switchClosed && !masked && truth.I > 0;
+
+        if (animateCurrent) {
+          animOffset += dt * 45;
+        }
+
+        const { dpr, cssW, cssH, scale, offsetX, offsetY } = renderTransform;
+        if (cssW && cssH) {
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.fillStyle = '#0A0A0A';
+          ctx.fillRect(0, 0, cssW, cssH);
+
+          ctx.translate(offsetX, offsetY);
+          ctx.scale(scale, scale);
+
+          // Common cell & voltmeter coordinates
+          const cellX = 205;
+          const cellTop = 140;
+          const cellBot = 355;
+          const voltX = 122;
+
+          // Left main cell wire & voltmeter parallel loop
+          drawWire([[cellX, cellTop], [cellX, cellBot]]);
+          drawWire([[cellX, cellTop], [voltX, cellTop], [voltX, cellBot], [cellX, cellBot]]);
+
+          // Top rail from cell+ to Switch K & Ammeter A
+          drawWire([[cellX, cellTop], [cellX, 90], [450, 90]]);
+
+          // Topology-specific external network
+          if (state.topology === 'Series') {
+            const loop = [
+              [cellX, cellTop], [cellX, 90], [725, 90], [725, 395], [cellX, 395], [cellX, cellBot]
+            ];
+            drawWire(loop);
+            if (animateCurrent) {
+              const speedFactor = Math.min(Math.max(truth.I, 0.25), 6);
+              drawDotsAlongPath(loop, animOffset * speedFactor);
+            }
+            drawResistorH(535, 90, 76, 'R\u2081', `${state.params.R1.toFixed(1)} \u03A9`);
+            drawResistorH(660, 90, 76, 'R\u2082', `${state.params.R2.toFixed(1)} \u03A9`);
+          } else if (state.topology === 'Parallel') {
+            const pre = [[cellX, cellTop], [cellX, 90], [470, 90], [470, 240]];
+            const upper = [[470, 240], [470, 155], [715, 155], [715, 240]];
+            const lower = [[470, 240], [470, 325], [715, 325], [715, 240]];
+            const post = [[715, 240], [715, 395], [cellX, 395], [cellX, cellBot]];
+
+            drawWire(pre);
+            drawWire(upper);
+            drawWire(lower);
+            drawWire(post);
+
+            if (animateCurrent) {
+              const sMain = Math.min(Math.max(truth.I, 0.25), 6);
+              const s1 = Math.min(Math.max(truth.I1, 0.15), 6);
+              const s2 = Math.min(Math.max(truth.I2, 0.15), 6);
+              drawDotsAlongPath(pre, animOffset * sMain);
+              drawDotsAlongPath(upper, animOffset * s1);
+              drawDotsAlongPath(lower, animOffset * s2);
+              drawDotsAlongPath(post, animOffset * sMain);
+            }
+
+            drawNode(470, 240, 4.5);
+            drawNode(715, 240, 4.5);
+            drawResistorH(592, 155, 84, 'R\u2081', `${state.params.R1.toFixed(1)} \u03A9`);
+            drawResistorH(592, 325, 84, 'R\u2082', `${state.params.R2.toFixed(1)} \u03A9`);
+          } else {
+            // Mixed: R1 in series with (R2 || R3)
+            const pre = [[cellX, cellTop], [cellX, 90], [435, 90], [435, 240], [565, 240]];
+            const upper = [[565, 240], [565, 155], [720, 155], [720, 240]];
+            const lower = [[565, 240], [565, 325], [720, 325], [720, 240]];
+            const post = [[720, 240], [720, 395], [cellX, 395], [cellX, cellBot]];
+
+            drawWire(pre);
+            drawWire(upper);
+            drawWire(lower);
+            drawWire(post);
+
+            if (animateCurrent) {
+              const sMain = Math.min(Math.max(truth.I, 0.25), 6);
+              const s1 = Math.min(Math.max(truth.I1, 0.15), 6);
+              const s2 = Math.min(Math.max(truth.I2, 0.15), 6);
+              drawDotsAlongPath(pre, animOffset * sMain);
+              drawDotsAlongPath(upper, animOffset * s1);
+              drawDotsAlongPath(lower, animOffset * s2);
+              drawDotsAlongPath(post, animOffset * sMain);
+            }
+
+            drawNode(565, 240, 4.5);
+            drawNode(720, 240, 4.5);
+            drawResistorH(500, 240, 74, 'R\u2081', `${state.params.R1.toFixed(1)} \u03A9`);
+            drawResistorH(642, 155, 78, 'R\u2082', `${state.params.R2.toFixed(1)} \u03A9`);
+            drawResistorH(642, 325, 78, 'R\u2083', `${state.params.R3.toFixed(1)} \u03A9`);
+          }
+
+          // Draw Cell, Switch, Ammeter, Voltmeter on top of wires
+          drawCellBox(cellX, cellTop, cellBot);
+          drawSwitch(250, 320, 90);
+
+          const aText = masked ? '--.--- A' : `${truth.I.toFixed(3)} A`;
+          const vText = masked ? '--.--- V' : `${truth.V.toFixed(3)} V`;
+          drawMeter(385, 90, 'A', aText, 'top');
+          drawMeter(voltX, 245, 'V', vText, 'left');
+        }
+
+        requestAnimationFrame(renderFrame);
+      }
+
+      // Initial render
+      syncControlsFromState();
+      updateUI();
+      requestAnimationFrame(renderFrame);
+    })();
+  </script>
+</body>
+</html>

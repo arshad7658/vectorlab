@@ -1,0 +1,14 @@
+{
+  "name": "vectorlab",
+  "version": "1.0.0",
+  "description": "VectorLab — Interactive CBSE & ISC Physics & QA Suite",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.52.0",
+    "serve": "^14.2.4"
+  }
+}

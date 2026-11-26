@@ -1,0 +1,2023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VectorLab — Module 02: Projectile Motion (CBSE &amp; ISC Class XI)</title>
+  <style>
+    :root {
+      --bg-base: #0A0A0A;
+      --bg-surface: #111111;
+      --bg-elevated: #161616;
+      --bg-input: #0D0D0D;
+      --border-subtle: #262626;
+      --border-focus: #52525B;
+      --text-primary: #FFFFFF;
+      --text-secondary: #A1A1AA;
+      --text-muted: #71717A;
+      --accent-pass: #22C55E;
+      --accent-pass-bg: rgba(34, 197, 94, 0.12);
+      --accent-fail: #EF4444;
+      --accent-fail-bg: rgba(239, 68, 68, 0.12);
+      --vec-v: #FFFFFF;
+      --vec-vx: #38BDF8;
+      --vec-vy: #FBBF24;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      max-width: 1680px;
+      margin: 0 auto;
+    }
+
+    /* Header Bar */
+    .header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 20px;
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .brand-title {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--text-primary);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .hub-link {
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      text-decoration: none;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-base);
+      padding: 4px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .hub-link:hover {
+      color: var(--text-primary);
+      border-color: var(--border-focus);
+      background-color: var(--bg-elevated);
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      background-color: var(--text-primary);
+      border-radius: 1px;
+      flex-shrink: 0;
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .segmented-group {
+      display: inline-flex;
+      align-items: center;
+      background-color: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 2px;
+    }
+
+    .segmented-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      padding: 0 8px;
+      user-select: none;
+    }
+
+    .seg-btn {
+      appearance: none;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .seg-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .seg-btn.active {
+      background-color: var(--text-primary);
+      color: var(--bg-base);
+      font-weight: 600;
+    }
+
+    /* Main Workspace: 65% Left / 35% Right */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 65% 35%;
+      min-height: 0;
+    }
+
+    .left-pane {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border-subtle);
+      min-width: 0;
+      background-color: var(--bg-base);
+    }
+
+    .canvas-stage {
+      position: relative;
+      flex: 1;
+      min-height: 380px;
+      width: 100%;
+      overflow: hidden;
+      background-color: var(--bg-base);
+    }
+
+    #sim-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .canvas-overlay-legend {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 6px 10px;
+      background-color: rgba(17, 17, 17, 0.86);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      pointer-events: none;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-swatch {
+      width: 10px;
+      height: 2px;
+      display: inline-block;
+    }
+
+    .exam-lock-pill {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      padding: 5px 10px;
+      background-color: rgba(17, 17, 17, 0.9);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      pointer-events: none;
+      display: none;
+    }
+
+    .exam-lock-pill.visible {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Playback & Telemetry Bar */
+    .playback-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      background-color: var(--bg-surface);
+      border-top: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .btn {
+      appearance: none;
+      background-color: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--border-focus);
+      background-color: #1D1D1D;
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background-color: var(--text-primary);
+      color: var(--bg-base);
+      border-color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background-color: #E4E4E7;
+      border-color: #E4E4E7;
+    }
+
+    .btn.active-toggle {
+      border-color: var(--text-primary);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+    }
+
+    .scrubber-wrap {
+      flex: 1;
+      min-width: 150px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .scrubber-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: var(--border-subtle);
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--text-primary);
+      border: 2px solid var(--bg-base);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--text-primary);
+      border: 2px solid var(--bg-base);
+      cursor: pointer;
+    }
+
+    input[type="range"]:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .shortcut-hint {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      border: 1px solid var(--border-subtle);
+      border-radius: 3px;
+      background-color: var(--bg-base);
+      color: var(--text-secondary);
+      font-size: 10px;
+    }
+
+    /* Live Telemetry Strip */
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      background-color: var(--bg-surface);
+    }
+
+    .telemetry-cell {
+      padding: 10px 14px;
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .telemetry-cell:last-child {
+      border-right: none;
+    }
+
+    .telemetry-key {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .telemetry-val {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Right Pane: Controls & Exam Grader */
+    .right-pane {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      background-color: var(--bg-base);
+      min-width: 0;
+      overflow-y: auto;
+    }
+
+    .card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .card-title {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-base);
+      color: var(--text-secondary);
+    }
+
+    .badge-pass {
+      color: var(--accent-pass);
+      background-color: var(--accent-pass-bg);
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+
+    .badge-fail {
+      color: var(--accent-fail);
+      background-color: var(--accent-fail-bg);
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    /* Sandbox Controls */
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .control-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .control-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .control-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .numeric-box {
+      display: inline-flex;
+      align-items: center;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+
+    .numeric-box:focus-within {
+      border-color: var(--border-focus);
+    }
+
+    .numeric-input {
+      width: 72px;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 5px 8px;
+      text-align: right;
+      outline: none;
+      font-variant-numeric: tabular-nums;
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    .numeric-input::-webkit-outer-spin-button,
+    .numeric-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .numeric-input:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .unit-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      padding: 5px 8px;
+      background-color: var(--bg-elevated);
+      border-left: 1px solid var(--border-subtle);
+      user-select: none;
+    }
+
+    /* Analytical Summary Grid */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .summary-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background-color: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+    }
+
+    .summary-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .summary-name {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .summary-eq {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .summary-value {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Exam Mode */
+    .problem-text {
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--text-primary);
+      background-color: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 12px 14px;
+    }
+
+    .exam-inputs {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .exam-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .exam-field-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .exam-input-wrap {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+
+    .exam-input-wrap:focus-within {
+      border-color: var(--border-focus);
+    }
+
+    .exam-input-wrap.invalid {
+      border-color: var(--accent-fail);
+    }
+
+    .exam-input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      padding: 8px 10px;
+      outline: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .validation-msg {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent-fail);
+      min-height: 15px;
+    }
+
+    .grade-results {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .grade-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background-color: var(--bg-base);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .grade-details {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .grade-truth {
+      color: var(--text-secondary);
+      font-size: 11px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Responsive Mobile Layout */
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .left-pane {
+        border-right: none;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+
+      .canvas-stage {
+        min-height: 320px;
+        height: 46vh;
+      }
+
+      .telemetry-strip {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+
+      .telemetry-cell {
+        border-bottom: 1px solid var(--border-subtle);
+      }
+
+      .shortcut-hint {
+        display: none;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .header-bar {
+        padding: 10px 12px;
+      }
+
+      .telemetry-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .right-pane {
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header Bar -->
+    <header class="header-bar">
+      <div class="brand-title">
+        <a href="../index.html" class="hub-link" data-testid="nav-hub">← HUB</a>
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>VECTORLAB // MODULE 02: PROJECTILE MOTION — CBSE &amp; ISC CLASS XI</span>
+      </div>
+
+      <div class="header-controls">
+        <div class="segmented-group" role="group" aria-label="Simulation Mode">
+          <button
+            type="button"
+            class="seg-btn active"
+            id="btn-mode-sandbox"
+            data-testid="mode-sandbox"
+          >Sandbox</button>
+          <button
+            type="button"
+            class="seg-btn"
+            id="btn-mode-exam"
+            data-testid="mode-exam"
+          >Exam Mode</button>
+        </div>
+
+        <div class="segmented-group" role="group" aria-label="Gravity Selector">
+          <span class="segmented-label">g =</span>
+          <button
+            type="button"
+            class="seg-btn active"
+            id="btn-g-98"
+            data-testid="gravity-9.8"
+          >9.8 m/s²</button>
+          <button
+            type="button"
+            class="seg-btn"
+            id="btn-g-10"
+            data-testid="gravity-10"
+          >10 m/s²</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Left Pane: Canvas + Playback + Telemetry -->
+      <section class="left-pane" aria-label="Projectile Motion Canvas">
+        <div class="canvas-stage" id="canvas-stage">
+          <canvas id="sim-canvas" data-testid="sim-canvas"></canvas>
+
+          <div class="exam-lock-pill" id="exam-lock-pill" data-testid="exam-anti-spoiler-banner">
+            EXAM LOCK: Trajectory hidden until submission
+          </div>
+
+          <div class="canvas-overlay-legend" aria-hidden="true">
+            <span class="legend-item">
+              <span class="legend-swatch" style="background: var(--vec-v);"></span>
+              <span style="position: relative; display: inline-block; padding-top: 2px;">
+                v<svg width="8" height="5" viewBox="0 0 8 5" style="position: absolute; top: -2px; left: 0;"><path d="M0 2.5h6.5M4.5.5L7 2.5 4.5 4.5" stroke="currentColor" stroke-width="1" fill="none"/></svg>
+              </span>
+            </span>
+            <span class="legend-item">
+              <span class="legend-swatch" style="background: var(--vec-vx);"></span>
+              vₓ
+            </span>
+            <span class="legend-item">
+              <span class="legend-swatch" style="background: var(--vec-vy);"></span>
+              vᵧ
+            </span>
+          </div>
+        </div>
+
+        <div class="playback-bar">
+          <button type="button" class="btn btn-primary" id="btn-play-pause" data-testid="btn-play-pause">
+            Play
+          </button>
+          <button type="button" class="btn" id="btn-reset" data-testid="btn-reset">
+            Reset
+          </button>
+          <button type="button" class="btn" id="btn-slowmo" data-testid="btn-slowmo" aria-pressed="false">
+            1.0×
+          </button>
+
+          <div class="scrubber-wrap">
+            <span class="scrubber-label" id="scrubber-time-label">t = 0.00 s</span>
+            <input
+              type="range"
+              id="slider-time"
+              data-testid="slider-time"
+              min="0"
+              max="1"
+              step="0.001"
+              value="0"
+              aria-label="Simulation time scrubber"
+            />
+          </div>
+
+          <span class="shortcut-hint">
+            <span class="kbd">Space</span> Play/Pause · <span class="kbd">R</span> Reset
+          </span>
+        </div>
+
+        <div class="telemetry-strip" aria-label="Live Telemetry">
+          <div class="telemetry-cell">
+            <span class="telemetry-key">t (s)</span>
+            <span class="telemetry-val" id="tel-t" data-testid="telemetry-t">0.00</span>
+          </div>
+          <div class="telemetry-cell">
+            <span class="telemetry-key">x (m)</span>
+            <span class="telemetry-val" id="tel-x" data-testid="telemetry-x">0.00</span>
+          </div>
+          <div class="telemetry-cell">
+            <span class="telemetry-key">y (m)</span>
+            <span class="telemetry-val" id="tel-y" data-testid="telemetry-y">0.00</span>
+          </div>
+          <div class="telemetry-cell">
+            <span class="telemetry-key">vₓ (m/s)</span>
+            <span class="telemetry-val" id="tel-vx" data-testid="telemetry-vx">0.00</span>
+          </div>
+          <div class="telemetry-cell">
+            <span class="telemetry-key">vᵧ (m/s)</span>
+            <span class="telemetry-val" id="tel-vy" data-testid="telemetry-vy">0.00</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Pane: Sandbox Controls & Exam Grader -->
+      <aside class="right-pane" aria-label="Controls and Assessment">
+        <!-- Launch Parameters Card -->
+        <section class="card" id="sandbox-controls-card" data-testid="sandbox-controls">
+          <div class="card-header">
+            <h2 class="card-title">Launch Parameters</h2>
+            <span class="badge" id="params-lock-badge">UNLOCKED</span>
+          </div>
+
+          <div class="control-group">
+            <div class="control-row-top">
+              <div>
+                <div class="control-label">Initial Speed (u)</div>
+                <div class="control-sub">Range: 5 – 50 m/s</div>
+              </div>
+              <div class="numeric-box">
+                <input
+                  type="number"
+                  class="numeric-input"
+                  id="input-u"
+                  data-testid="input-u"
+                  min="5"
+                  max="50"
+                  step="0.5"
+                  value="25"
+                  aria-label="Initial speed in meters per second"
+                />
+                <span class="unit-tag">m/s</span>
+              </div>
+            </div>
+            <input
+              type="range"
+              id="slider-u"
+              data-testid="slider-u"
+              min="5"
+              max="50"
+              step="0.5"
+              value="25"
+              aria-label="Initial speed slider"
+            />
+          </div>
+
+          <div class="control-group">
+            <div class="control-row-top">
+              <div>
+                <div class="control-label">Launch Angle (θ)</div>
+                <div class="control-sub">Range: 5° – 85°</div>
+              </div>
+              <div class="numeric-box">
+                <input
+                  type="number"
+                  class="numeric-input"
+                  id="input-angle"
+                  data-testid="input-angle"
+                  min="5"
+                  max="85"
+                  step="1"
+                  value="45"
+                  aria-label="Launch angle in degrees"
+                />
+                <span class="unit-tag">deg</span>
+              </div>
+            </div>
+            <input
+              type="range"
+              id="slider-angle"
+              data-testid="slider-angle"
+              min="5"
+              max="85"
+              step="1"
+              value="45"
+              aria-label="Launch angle slider"
+            />
+          </div>
+        </section>
+
+        <!-- Analytical Summary Card (Sandbox Only) -->
+        <section class="card" id="analytical-summary-card" data-testid="analytical-summary">
+          <div class="card-header">
+            <h2 class="card-title">Analytical Summary</h2>
+            <span class="badge">GROUND TRUTH</span>
+          </div>
+
+          <div class="summary-grid">
+            <div class="summary-item">
+              <div class="summary-meta">
+                <span class="summary-name">Time of Flight (T)</span>
+                <span class="summary-eq">T = 2u sinθ / g</span>
+              </div>
+              <span class="summary-value" id="summary-T" data-testid="summary-T">0.00 s</span>
+            </div>
+
+            <div class="summary-item">
+              <div class="summary-meta">
+                <span class="summary-name">Maximum Height (H<sub>max</sub>)</span>
+                <span class="summary-eq">H = u² sin²θ / 2g</span>
+              </div>
+              <span class="summary-value" id="summary-H" data-testid="summary-H">0.00 m</span>
+            </div>
+
+            <div class="summary-item">
+              <div class="summary-meta">
+                <span class="summary-name">Horizontal Range (R)</span>
+                <span class="summary-eq">R = u² sin 2θ / g</span>
+              </div>
+              <span class="summary-value" id="summary-R" data-testid="summary-R">0.00 m</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- CBSE/ISC Exam Grader Card (Exam Mode Only) -->
+        <section class="card hidden" id="exam-grader-card" data-testid="exam-grader">
+          <div class="card-header">
+            <h2 class="card-title">CBSE / ISC Exam Grader</h2>
+            <span class="badge" id="exam-seed-badge" data-testid="exam-seed">SEED #0000</span>
+          </div>
+
+          <div class="problem-text" id="exam-problem-text" data-testid="exam-problem-text"></div>
+
+          <div class="control-row-top">
+            <span class="control-sub">Tolerance: ±1.5% relative error</span>
+            <button type="button" class="btn" id="btn-new-question" data-testid="btn-new-question">
+              New Question
+            </button>
+          </div>
+
+          <form id="exam-form" novalidate class="exam-inputs">
+            <div class="exam-field">
+              <div class="exam-field-row">
+                <label class="control-label" for="exam-input-T">Time of Flight (T)</label>
+                <span class="badge hidden" id="grade-status-T" data-testid="grade-status-T"></span>
+              </div>
+              <div class="exam-input-wrap" id="wrap-input-T">
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  class="exam-input"
+                  id="exam-input-T"
+                  data-testid="input-T"
+                  placeholder="e.g. 3.61"
+                  autocomplete="off"
+                />
+                <span class="unit-tag">s</span>
+              </div>
+              <div class="validation-msg" id="err-T" data-testid="error-T"></div>
+            </div>
+
+            <div class="exam-field">
+              <div class="exam-field-row">
+                <label class="control-label" for="exam-input-H">Maximum Height (H)</label>
+                <span class="badge hidden" id="grade-status-H" data-testid="grade-status-H"></span>
+              </div>
+              <div class="exam-input-wrap" id="wrap-input-H">
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  class="exam-input"
+                  id="exam-input-H"
+                  data-testid="input-H"
+                  placeholder="e.g. 15.94"
+                  autocomplete="off"
+                />
+                <span class="unit-tag">m</span>
+              </div>
+              <div class="validation-msg" id="err-H" data-testid="error-H"></div>
+            </div>
+
+            <div class="exam-field">
+              <div class="exam-field-row">
+                <label class="control-label" for="exam-input-R">Horizontal Range (R)</label>
+                <span class="badge hidden" id="grade-status-R" data-testid="grade-status-R"></span>
+              </div>
+              <div class="exam-input-wrap" id="wrap-input-R">
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  class="exam-input"
+                  id="exam-input-R"
+                  data-testid="input-R"
+                  placeholder="e.g. 63.78"
+                  autocomplete="off"
+                />
+                <span class="unit-tag">m</span>
+              </div>
+              <div class="validation-msg" id="err-R" data-testid="error-R"></div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" id="btn-submit-exam" data-testid="submit-exam">
+              Submit &amp; Verify Trajectory
+            </button>
+          </form>
+
+          <div class="grade-results hidden" id="grade-results" data-testid="grade-results"></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ---------- Constants & State ----------
+      const TOLERANCE = 0.015; // ±1.5% relative error
+      const COLORS = {
+        bg: '#0A0A0A',
+        grid: '#1A1A1A',
+        axis: '#3F3F46',
+        axisText: '#A1A1AA',
+        trajectory: '#FFFFFF',
+        ghost: 'rgba(255, 255, 255, 0.22)',
+        markerLine: '#52525B',
+        markerText: '#E4E4E7',
+        vecV: '#FFFFFF',
+        vecVx: '#38BDF8',
+        vecVy: '#FBBF24',
+        projectile: '#FFFFFF'
+      };
+
+      const state = {
+        mode: 'sandbox', // 'sandbox' | 'exam'
+        seed: 4821,
+        g: 9.8,
+        u: 25,
+        angleDeg: 45,
+        t: 0,
+        playing: false,
+        speedMultiplier: 1.0,
+        examSubmitted: false,
+        ghostCurve: null, // { u, angleDeg, g, T, points }
+        lastGradeResult: null,
+        rafId: null,
+        lastFrameTs: null
+      };
+
+      // ---------- DOM References ----------
+      const els = {
+        canvasStage: document.getElementById('canvas-stage'),
+        canvas: document.getElementById('sim-canvas'),
+        examLockPill: document.getElementById('exam-lock-pill'),
+
+        btnModeSandbox: document.getElementById('btn-mode-sandbox'),
+        btnModeExam: document.getElementById('btn-mode-exam'),
+        btnG98: document.getElementById('btn-g-98'),
+        btnG10: document.getElementById('btn-g-10'),
+
+        btnPlayPause: document.getElementById('btn-play-pause'),
+        btnReset: document.getElementById('btn-reset'),
+        btnSlowMo: document.getElementById('btn-slowmo'),
+        sliderTime: document.getElementById('slider-time'),
+        scrubberTimeLabel: document.getElementById('scrubber-time-label'),
+
+        telT: document.getElementById('tel-t'),
+        telX: document.getElementById('tel-x'),
+        telY: document.getElementById('tel-y'),
+        telVx: document.getElementById('tel-vx'),
+        telVy: document.getElementById('tel-vy'),
+
+        paramsLockBadge: document.getElementById('params-lock-badge'),
+        inputU: document.getElementById('input-u'),
+        sliderU: document.getElementById('slider-u'),
+        inputAngle: document.getElementById('input-angle'),
+        sliderAngle: document.getElementById('slider-angle'),
+
+        analyticalSummaryCard: document.getElementById('analytical-summary-card'),
+        summaryT: document.getElementById('summary-T'),
+        summaryH: document.getElementById('summary-H'),
+        summaryR: document.getElementById('summary-R'),
+
+        examGraderCard: document.getElementById('exam-grader-card'),
+        examSeedBadge: document.getElementById('exam-seed-badge'),
+        examProblemText: document.getElementById('exam-problem-text'),
+        btnNewQuestion: document.getElementById('btn-new-question'),
+        examForm: document.getElementById('exam-form'),
+        examInputT: document.getElementById('exam-input-T'),
+        examInputH: document.getElementById('exam-input-H'),
+        examInputR: document.getElementById('exam-input-R'),
+        wrapT: document.getElementById('wrap-input-T'),
+        wrapH: document.getElementById('wrap-input-H'),
+        wrapR: document.getElementById('wrap-input-R'),
+        errT: document.getElementById('err-T'),
+        errH: document.getElementById('err-H'),
+        errR: document.getElementById('err-R'),
+        gradeStatusT: document.getElementById('grade-status-T'),
+        gradeStatusH: document.getElementById('grade-status-H'),
+        gradeStatusR: document.getElementById('grade-status-R'),
+        gradeResults: document.getElementById('grade-results')
+      };
+
+      const ctx = els.canvas.getContext('2d');
+
+      // ---------- Physics Engine ----------
+      function computeGroundTruth(u, angleDeg, g) {
+        const rad = (angleDeg * Math.PI) / 180;
+        const ux = u * Math.cos(rad);
+        const uy = u * Math.sin(rad);
+        const T = (2 * uy) / g;
+        const H = (uy * uy) / (2 * g);
+        const R = (u * u * Math.sin(2 * rad)) / g;
+        return { T, H, R };
+      }
+
+      function computeTelemetry(u, angleDeg, g, t) {
+        const rad = (angleDeg * Math.PI) / 180;
+        const ux = u * Math.cos(rad);
+        const uy = u * Math.sin(rad);
+        const x = ux * t;
+        const y = Math.max(0, uy * t - 0.5 * g * t * t);
+        const vx = ux;
+        const vy = uy - g * t;
+        return { t, x, y, vx, vy };
+      }
+
+      function sampleTrajectoryPoints(u, angleDeg, g, T, steps = 120) {
+        const pts = [];
+        for (let i = 0; i <= steps; i++) {
+          const ti = (T * i) / steps;
+          const tel = computeTelemetry(u, angleDeg, g, ti);
+          pts.push({ x: tel.x, y: tel.y });
+        }
+        return pts;
+      }
+
+      // ---------- Deterministic Seeded PRNG & Question Bank ----------
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      const QUESTION_TEMPLATES = [
+        (u, ang, g) =>
+          `A cricket ball is struck from level ground with an initial speed of <strong>${u} m/s</strong> at an elevation angle of <strong>${ang}°</strong> above the horizontal. Neglecting air resistance and taking <strong>g = ${g} m/s²</strong>, calculate:`,
+        (u, ang, g) =>
+          `During an athletics meet, a javelin is launched from ground level at <strong>${u} m/s</strong> making an angle of <strong>${ang}°</strong> with the horizontal track. Assuming flat ground and <strong>g = ${g} m/s²</strong>, determine:`,
+        (u, ang, g) =>
+          `A football is kicked from the turf with a velocity of <strong>${u} m/s</strong> at <strong>${ang}°</strong> to the horizontal. Ignoring aerodynamic drag and using <strong>g = ${g} m/s²</strong>, find:`,
+        (u, ang, g) =>
+          `A small steel sphere is projected from a spring launcher on level ground at <strong>${u} m/s</strong> inclined at <strong>${ang}°</strong> to the horizontal. Taking <strong>g = ${g} m/s²</strong>, compute:`
+      ];
+
+      function generateExamQuestion(seed) {
+        const rng = mulberry32(seed);
+        const u = Math.floor(rng() * 31) + 12; // 12 to 42 m/s
+        const angleOptions = [15, 20, 25, 30, 35, 37, 40, 45, 50, 53, 55, 60, 65, 70, 75];
+        const angleDeg = angleOptions[Math.floor(rng() * angleOptions.length)];
+        const templateIdx = Math.floor(rng() * QUESTION_TEMPLATES.length);
+        return { u, angleDeg, templateIdx };
+      }
+
+      function renderExamProblem() {
+        const q = generateExamQuestion(state.seed);
+        state.u = q.u;
+        state.angleDeg = q.angleDeg;
+        syncParameterInputs();
+        els.examSeedBadge.textContent = `SEED #${state.seed}`;
+        els.examProblemText.innerHTML =
+          QUESTION_TEMPLATES[q.templateIdx](state.u, state.angleDeg, state.g) +
+          `<br><span style="color: var(--text-secondary); font-family: var(--font-mono); font-size: 12px;">(a) Time of flight T, (b) Maximum height H, and (c) Horizontal range R.</span>`;
+      }
+
+      // ---------- Read-Only QA Global Hook ----------
+      Object.defineProperty(window, '__VECTOR_STATE__', {
+        configurable: true,
+        enumerable: true,
+        get() {
+          const gt = computeGroundTruth(state.u, state.angleDeg, state.g);
+          const tel = computeTelemetry(state.u, state.angleDeg, state.g, state.t);
+          return {
+            mode: state.mode,
+            seed: state.seed,
+            g: state.g,
+            u: state.u,
+            angleDeg: state.angleDeg,
+            speedMultiplier: state.speedMultiplier,
+            groundTruth: { T: gt.T, H: gt.H, R: gt.R },
+            telemetry: { t: tel.t, x: tel.x, y: tel.y, vx: tel.vx, vy: tel.vy },
+            lastGradeResult: state.lastGradeResult
+              ? JSON.parse(JSON.stringify(state.lastGradeResult))
+              : null
+          };
+        }
+      });
+
+      // ---------- UI Synchronization ----------
+      function clamp(val, min, max) {
+        return Math.min(max, Math.max(min, val));
+      }
+
+      function syncParameterInputs() {
+        els.inputU.value = state.u;
+        els.sliderU.value = state.u;
+        els.inputAngle.value = state.angleDeg;
+        els.sliderAngle.value = state.angleDeg;
+      }
+
+      function updateAnalyticalSummary() {
+        const gt = computeGroundTruth(state.u, state.angleDeg, state.g);
+        els.summaryT.textContent = `${gt.T.toFixed(2)} s`;
+        els.summaryH.textContent = `${gt.H.toFixed(2)} m`;
+        els.summaryR.textContent = `${gt.R.toFixed(2)} m`;
+      }
+
+      function updateTelemetryAndScrubber() {
+        const gt = computeGroundTruth(state.u, state.angleDeg, state.g);
+        const clampedT = clamp(state.t, 0, gt.T);
+        state.t = clampedT;
+
+        const isExamLocked = state.mode === 'exam' && !state.examSubmitted;
+
+        els.sliderTime.max = gt.T.toFixed(4);
+        els.sliderTime.value = clampedT.toFixed(4);
+        els.scrubberTimeLabel.textContent = `t = ${clampedT.toFixed(2)} s`;
+
+        const tel = computeTelemetry(state.u, state.angleDeg, state.g, clampedT);
+        els.telT.textContent = tel.t.toFixed(2);
+        els.telX.textContent = isExamLocked ? '—' : tel.x.toFixed(2);
+        els.telY.textContent = isExamLocked ? '—' : tel.y.toFixed(2);
+        els.telVx.textContent = tel.vx.toFixed(2);
+        els.telVy.textContent = tel.vy.toFixed(2);
+
+        els.btnPlayPause.textContent = state.playing ? 'Pause' : 'Play';
+        els.btnPlayPause.disabled = isExamLocked;
+        els.sliderTime.disabled = isExamLocked;
+        els.btnReset.disabled = isExamLocked;
+      }
+
+      function saveGhostIfCompleted() {
+        if (state.mode !== 'sandbox') return;
+        const gt = computeGroundTruth(state.u, state.angleDeg, state.g);
+        if (state.t > 0.05) {
+          state.ghostCurve = {
+            u: state.u,
+            angleDeg: state.angleDeg,
+            g: state.g,
+            T: gt.T,
+            points: sampleTrajectoryPoints(state.u, state.angleDeg, state.g, gt.T)
+          };
+        }
+      }
+
+      function stopAnimation() {
+        state.playing = false;
+        if (state.rafId !== null) {
+          cancelAnimationFrame(state.rafId);
+          state.rafId = null;
+        }
+        state.lastFrameTs = null;
+      }
+
+      function startAnimation() {
+        if (state.mode === 'exam' && !state.examSubmitted) return;
+        const gt = computeGroundTruth(state.u, state.angleDeg, state.g);
+        if (state.t >= gt.T - 1e-4) {
+          state.t = 0;
+        }
+        state.playing = true;
+        state.lastFrameTs = null;
+        updateTelemetryAndScrubber();
+        if (state.rafId === null) {
+          state.rafId = requestAnimationFrame(tickAnimation);
+        }
+      }
+
+      function tickAnimation(ts) {
+        if (!state.playing) {
+          state.rafId = null;
+          return;
+        }
+        if (state.lastFrameTs === null) {
+          state.lastFrameTs = ts;
+        }
+        const dtReal = Math.min(0.05, (ts - state.lastFrameTs) / 1000);
+        state.lastFrameTs = ts;
+
+        const gt = computeGroundTruth(state.u, state.angleDeg, state.g);
+        state.t += dtReal * state.speedMultiplier;
+
+        if (state.t >= gt.T) {
+          state.t = gt.T;
+          stopAnimation();
+        }
+
+        updateTelemetryAndScrubber();
+        drawCanvas();
+
+        if (state.playing) {
+          state.rafId = requestAnimationFrame(tickAnimation);
+        }
+      }
+
+      function resetSimulation() {
+        stopAnimation();
+        state.t = 0;
+        updateTelemetryAndScrubber();
+        drawCanvas();
+      }
+
+      // ---------- Mode & Gravity Switching ----------
+      function setMode(newMode) {
+        if (state.mode === newMode) return;
+        stopAnimation();
+        state.mode = newMode;
+        state.t = 0;
+
+        const isExam = newMode === 'exam';
+        els.btnModeSandbox.classList.toggle('active', !isExam);
+        els.btnModeExam.classList.toggle('active', isExam);
+
+        els.analyticalSummaryCard.classList.toggle('hidden', isExam);
+        els.examGraderCard.classList.toggle('hidden', !isExam);
+        els.examLockPill.classList.toggle('visible', isExam && !state.examSubmitted);
+
+        els.inputU.disabled = isExam;
+        els.sliderU.disabled = isExam;
+        els.inputAngle.disabled = isExam;
+        els.sliderAngle.disabled = isExam;
+        els.paramsLockBadge.textContent = isExam ? 'LOCKED (EXAM)' : 'UNLOCKED';
+
+        if (isExam) {
+          state.examSubmitted = false;
+          state.ghostCurve = null;
+          clearExamFeedback();
+          renderExamProblem();
+        } else {
+          updateAnalyticalSummary();
+        }
+
+        updateTelemetryAndScrubber();
+        drawCanvas();
+      }
+
+      function setGravity(newG) {
+        if (state.g === newG) return;
+        stopAnimation();
+        state.g = newG;
+        state.t = 0;
+
+        els.btnG98.classList.toggle('active', newG === 9.8);
+        els.btnG10.classList.toggle('active', newG === 10);
+
+        if (state.mode === 'exam') {
+          state.examSubmitted = false;
+          els.examLockPill.classList.add('visible');
+          clearExamFeedback();
+          renderExamProblem();
+        } else {
+          updateAnalyticalSummary();
+        }
+
+        updateTelemetryAndScrubber();
+        drawCanvas();
+      }
+
+      // ---------- Exam Grader Logic ----------
+      function clearExamFeedback() {
+        [
+          [els.wrapT, els.errT, els.gradeStatusT],
+          [els.wrapH, els.errH, els.gradeStatusH],
+          [els.wrapR, els.errR, els.gradeStatusR]
+        ].forEach(([wrap, err, badge]) => {
+          wrap.classList.remove('invalid');
+          err.textContent = '';
+          badge.classList.add('hidden');
+          badge.classList.remove('badge-pass', 'badge-fail');
+          badge.textContent = '';
+        });
+        els.gradeResults.classList.add('hidden');
+        els.gradeResults.innerHTML = '';
+      }
+
+      function parsePositiveFloat(raw) {
+        const trimmed = raw.trim();
+        if (!trimmed) {
+          return { ok: false, error: 'Required: enter a numeric value.' };
+        }
+        const num = Number(trimmed);
+        if (!Number.isFinite(num)) {
+          return { ok: false, error: 'Invalid number format.' };
+        }
+        if (num <= 0) {
+          return { ok: false, error: 'Must be greater than 0.' };
+        }
+        return { ok: true, value: num };
+      }
+
+      function handleExamSubmit(e) {
+        e.preventDefault();
+        clearExamFeedback();
+
+        const pT = parsePositiveFloat(els.examInputT.value);
+        const pH = parsePositiveFloat(els.examInputH.value);
+        const pR = parsePositiveFloat(els.examInputR.value);
+
+        let allValid = true;
+        if (!pT.ok) {
+          els.wrapT.classList.add('invalid');
+          els.errT.textContent = pT.error;
+          allValid = false;
+        }
+        if (!pH.ok) {
+          els.wrapH.classList.add('invalid');
+          els.errH.textContent = pH.error;
+          allValid = false;
+        }
+        if (!pR.ok) {
+          els.wrapR.classList.add('invalid');
+          els.errR.textContent = pR.error;
+          allValid = false;
+        }
+
+        if (!allValid) return;
+
+        const gt = computeGroundTruth(state.u, state.angleDeg, state.g);
+        const metrics = [
+          { key: 'T', label: 'Time of Flight (T)', unit: 's', user: pT.value, truth: gt.T, badge: els.gradeStatusT },
+          { key: 'H', label: 'Maximum Height (H)', unit: 'm', user: pH.value, truth: gt.H, badge: els.gradeStatusH },
+          { key: 'R', label: 'Horizontal Range (R)', unit: 'm', user: pR.value, truth: gt.R, badge: els.gradeStatusR }
+        ];
+
+        const breakdown = {};
+        let allPassed = true;
+        els.gradeResults.innerHTML = '';
+
+        metrics.forEach((m) => {
+          const relErr = Math.abs(m.user - m.truth) / m.truth;
+          const pass = relErr <= TOLERANCE;
+          if (!pass) allPassed = false;
+
+          const errPct = relErr * 100;
+          breakdown[m.key] = {
+            submitted: m.user,
+            groundTruth: m.truth,
+            relErrorPct: errPct,
+            passed: pass
+          };
+
+          m.badge.textContent = pass ? 'PASS' : 'FAIL';
+          m.badge.classList.remove('hidden', 'badge-pass', 'badge-fail');
+          m.badge.classList.add(pass ? 'badge-pass' : 'badge-fail');
+
+          const row = document.createElement('div');
+          row.className = 'grade-row';
+          row.innerHTML = `
+            <div class="grade-details">
+              <span>${m.label}</span>
+              <span class="grade-truth">Truth: ${m.truth.toFixed(2)} ${m.unit} · Err: ${errPct.toFixed(2)}%</span>
+            </div>
+            <span class="badge ${pass ? 'badge-pass' : 'badge-fail'}">${pass ? 'PASS' : 'FAIL'}</span>
+          `;
+          els.gradeResults.appendChild(row);
+        });
+
+        state.lastGradeResult = {
+          seed: state.seed,
+          passed: allPassed,
+          tolerancePct: TOLERANCE * 100,
+          metrics: breakdown
+        };
+
+        state.examSubmitted = true;
+        els.examLockPill.classList.remove('visible');
+        els.gradeResults.classList.remove('hidden');
+
+        // Auto-launch projectile animation to visually verify result
+        state.t = 0;
+        startAnimation();
+      }
+
+      // ---------- Canvas Sizing & Rendering ----------
+      function resizeCanvas() {
+        const rect = els.canvasStage.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const w = Math.max(1, Math.floor(rect.width));
+        const h = Math.max(1, Math.floor(rect.height));
+
+        if (els.canvas.width !== Math.floor(w * dpr) || els.canvas.height !== Math.floor(h * dpr)) {
+          els.canvas.width = Math.floor(w * dpr);
+          els.canvas.height = Math.floor(h * dpr);
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawCanvas();
+      }
+
+      function niceStep(maxVal, targetTicks) {
+        if (maxVal <= 0) return 1;
+        const rough = maxVal / Math.max(1, targetTicks);
+        const pow10 = Math.pow(10, Math.floor(Math.log10(rough)));
+        const norm = rough / pow10;
+        let step;
+        if (norm < 1.5) step = 1;
+        else if (norm < 3.5) step = 2;
+        else if (norm < 7.5) step = 5;
+        else step = 10;
+        return step * pow10;
+      }
+
+      function drawArrow(x1, y1, x2, y2, color, lineWidth = 2, label = '', labelPos = null, textAlign = 'left') {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        if (len < 2) return;
+
+        const angle = Math.atan2(dy, dx);
+        const headLen = Math.min(10, Math.max(6, len * 0.22));
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.lineCap = 'round';
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+
+        if (label && labelPos) {
+          ctx.font = '600 11px "JetBrains Mono", monospace';
+          ctx.textAlign = textAlign;
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, labelPos.x, labelPos.y);
+        }
+        ctx.restore();
+      }
+
+      function drawCanvas() {
+        const rect = els.canvasStage.getBoundingClientRect();
+        const W = rect.width;
+        const H_px = rect.height;
+        if (W <= 0 || H_px <= 0) return;
+
+        ctx.fillStyle = COLORS.bg;
+        ctx.fillRect(0, 0, W, H_px);
+
+        const padLeft = 56;
+        const padRight = 28;
+        const padTop = 36;
+        const padBottom = 42;
+        const plotW = Math.max(40, W - padLeft - padRight);
+        const plotH = Math.max(40, H_px - padTop - padBottom);
+
+        const gt = computeGroundTruth(state.u, state.angleDeg, state.g);
+
+        // Dynamic auto-scaling with 15% padding around R and H
+        let maxWorldX = gt.R * 1.15;
+        let maxWorldY = gt.H * 1.15;
+
+        if (state.mode === 'sandbox' && state.ghostCurve) {
+          const ghostGt = computeGroundTruth(state.ghostCurve.u, state.ghostCurve.angleDeg, state.ghostCurve.g);
+          maxWorldX = Math.max(maxWorldX, ghostGt.R * 1.15);
+          maxWorldY = Math.max(maxWorldY, ghostGt.H * 1.15);
+        }
+
+        // Uniform scale preserves true launch angle geometry while fitting both R and H with >=15% padding
+        const scale = Math.min(plotW / Math.max(1, maxWorldX), plotH / Math.max(1, maxWorldY));
+        const originX = padLeft;
+        const originY = H_px - padBottom;
+
+        const toPxX = (xm) => originX + xm * scale;
+        const toPxY = (ym) => originY - ym * scale;
+
+        // Visible world bounds for grid lines
+        const visMaxX = plotW / scale;
+        const visMaxY = plotH / scale;
+        const stepX = niceStep(visMaxX, Math.floor(plotW / 80));
+        const stepY = niceStep(visMaxY, Math.floor(plotH / 65));
+
+        // Grid Lines & Ticks
+        ctx.save();
+        ctx.font = '11px "JetBrains Mono", monospace';
+        ctx.lineWidth = 1;
+
+        for (let xm = 0; xm <= visMaxX + 1e-6; xm += stepX) {
+          const px = toPxX(xm);
+          ctx.strokeStyle = COLORS.grid;
+          ctx.beginPath();
+          ctx.moveTo(px, padTop);
+          ctx.lineTo(px, originY);
+          ctx.stroke();
+
+          ctx.fillStyle = COLORS.axisText;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText(`${Number(xm.toFixed(1))}m`, px, originY + 8);
+        }
+
+        for (let ym = 0; ym <= visMaxY + 1e-6; ym += stepY) {
+          const py = toPxY(ym);
+          ctx.strokeStyle = COLORS.grid;
+          ctx.beginPath();
+          ctx.moveTo(originX, py);
+          ctx.lineTo(W - padRight, py);
+          ctx.stroke();
+
+          ctx.fillStyle = COLORS.axisText;
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(`${Number(ym.toFixed(1))}m`, originX - 8, py);
+        }
+
+        // Primary Axes
+        ctx.strokeStyle = COLORS.axis;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(originX, padTop);
+        ctx.lineTo(originX, originY);
+        ctx.lineTo(W - padRight, originY);
+        ctx.stroke();
+        ctx.restore();
+
+        const isExamLocked = state.mode === 'exam' && !state.examSubmitted;
+
+        // Anti-spoiler mode: draw ONLY initial launch velocity vector arrow
+        if (isExamLocked) {
+          const rad = (state.angleDeg * Math.PI) / 180;
+          const vecLenPx = clamp(state.u * 2.2, 42, 110);
+          const endX = originX + vecLenPx * Math.cos(rad);
+          const endY = originY - vecLenPx * Math.sin(rad);
+
+          drawArrow(
+            originX,
+            originY,
+            endX,
+            endY,
+            COLORS.vecV,
+            2.5,
+            `u = ${state.u} m/s @ ${state.angleDeg}°`,
+            { x: endX + 8, y: endY - 6 },
+            'left'
+          );
+
+          // Origin projectile dot
+          ctx.fillStyle = COLORS.projectile;
+          ctx.beginPath();
+          ctx.arc(originX, originY, 5, 0, Math.PI * 2);
+          ctx.fill();
+          return;
+        }
+
+        // Ghost trail from previous launch (Sandbox mode)
+        if (state.mode === 'sandbox' && state.ghostCurve && state.ghostCurve.points.length > 1) {
+          ctx.save();
+          ctx.strokeStyle = COLORS.ghost;
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          state.ghostCurve.points.forEach((pt, idx) => {
+            const px = toPxX(pt.x);
+            const py = toPxY(pt.y);
+            if (idx === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          });
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Full theoretical trajectory guide (faint) + live drawn path up to state.t
+        const fullPts = sampleTrajectoryPoints(state.u, state.angleDeg, state.g, gt.T, 140);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([3, 5]);
+        ctx.beginPath();
+        fullPts.forEach((pt, idx) => {
+          const px = toPxX(pt.x);
+          const py = toPxY(pt.y);
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+        ctx.restore();
+
+        // Active trajectory up to current t
+        if (state.t > 0) {
+          const activeSteps = Math.max(2, Math.floor((state.t / gt.T) * 120));
+          ctx.save();
+          ctx.strokeStyle = COLORS.trajectory;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let i = 0; i <= activeSteps; i++) {
+            const ti = (state.t * i) / activeSteps;
+            const tel = computeTelemetry(state.u, state.angleDeg, state.g, ti);
+            const px = toPxX(tel.x);
+            const py = toPxY(tel.y);
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Apex (H_max) and Landing (R) Markers
+        const apexPxX = toPxX(gt.R / 2);
+        const apexPxY = toPxY(gt.H);
+        const rangePxX = toPxX(gt.R);
+        const rangePxY = toPxY(0);
+
+        ctx.save();
+        ctx.strokeStyle = COLORS.markerLine;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(apexPxX, apexPxY);
+        ctx.lineTo(apexPxX, originY);
+        ctx.stroke();
+        ctx.restore();
+
+        // Apex dot & callout
+        ctx.save();
+        ctx.fillStyle = COLORS.markerText;
+        ctx.beginPath();
+        ctx.arc(apexPxX, apexPxY, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = '600 11px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(`Hₘₐₓ = ${gt.H.toFixed(2)} m`, apexPxX, apexPxY - 8);
+
+        // Landing dot & callout
+        ctx.beginPath();
+        ctx.arc(rangePxX, rangePxY, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(`R = ${gt.R.toFixed(2)} m`, rangePxX, rangePxY - 8);
+        ctx.restore();
+
+        // Projectile & Real-Time Velocity Vector Decomposition
+        const tel = computeTelemetry(state.u, state.angleDeg, state.g, state.t);
+        const ballX = toPxX(tel.x);
+        const ballY = toPxY(tel.y);
+
+        // Scale velocity arrows cleanly (approx 1.8 px per m/s, clamped)
+        const vScale = Math.min(2.4, Math.max(1.1, 75 / Math.max(10, state.u)));
+        const vxPx = tel.vx * vScale;
+        const vyPx = -tel.vy * vScale; // canvas y is inverted
+
+        // Component dashed box
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2, 3]);
+        ctx.beginPath();
+        ctx.moveTo(ballX + vxPx, ballY);
+        ctx.lineTo(ballX + vxPx, ballY + vyPx);
+        ctx.lineTo(ballX, ballY + vyPx);
+        ctx.stroke();
+        ctx.restore();
+
+        // Horizontal velocity v_x: place label above arrow if near ground axis, else below midpoint
+        const nearGround = ballY > originY - 26;
+        const vxLabelPos = {
+          x: clamp(ballX + vxPx * 0.55, padLeft + 24, W - padRight - 24),
+          y: nearGround ? ballY - 12 : Math.min(originY - 14, ballY + 13)
+        };
+        drawArrow(
+          ballX,
+          ballY,
+          ballX + vxPx,
+          ballY,
+          COLORS.vecVx,
+          2,
+          `vₓ ${tel.vx.toFixed(1)}`,
+          vxLabelPos,
+          'center'
+        );
+
+        // Vertical velocity v_y: place label to the left of the vertical arrow so it never collides with v or v_x
+        const vyMidY = clamp(ballY + vyPx * 0.55, padTop + 12, originY - 14);
+        const vyLabelAlign = ballX - 10 > padLeft + 44 ? 'right' : 'left';
+        const vyLabelX = vyLabelAlign === 'right' ? ballX - 8 : ballX + 8;
+        drawArrow(
+          ballX,
+          ballY,
+          ballX,
+          ballY + vyPx,
+          COLORS.vecVy,
+          2,
+          `vᵧ ${tel.vy.toFixed(1)}`,
+          { x: vyLabelX, y: vyMidY },
+          vyLabelAlign
+        );
+
+        // Resultant velocity v: place label at tip, offset away from axes and component arrows
+        const vMag = Math.hypot(tel.vx, tel.vy);
+        const vTipX = ballX + vxPx;
+        const vTipY = ballY + vyPx;
+        const shallowNearGround = nearGround && Math.abs(vTipY - ballY) < 16;
+        const vLabelX = clamp(vTipX + 10, padLeft + 8, W - padRight - 48);
+        const vLabelY = shallowNearGround
+          ? Math.max(padTop + 10, ballY - 26)
+          : clamp(
+              tel.vy >= 0 ? vTipY - 10 : Math.min(originY - 14, vTipY + 12),
+              padTop + 10,
+              originY - 14
+            );
+        drawArrow(
+          ballX,
+          ballY,
+          vTipX,
+          vTipY,
+          COLORS.vecV,
+          2.5,
+          `v ${vMag.toFixed(1)}`,
+          { x: vLabelX, y: vLabelY },
+          'left'
+        );
+
+        // Projectile sphere
+        ctx.save();
+        ctx.fillStyle = COLORS.projectile;
+        ctx.strokeStyle = COLORS.bg;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(ballX, ballY, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // ---------- Event Listeners ----------
+      els.btnModeSandbox.addEventListener('click', () => setMode('sandbox'));
+      els.btnModeExam.addEventListener('click', () => setMode('exam'));
+      els.btnG98.addEventListener('click', () => setGravity(9.8));
+      els.btnG10.addEventListener('click', () => setGravity(10));
+
+      function handleParamChange(newU, newAngle) {
+        if (state.mode !== 'sandbox') return;
+        saveGhostIfCompleted();
+        stopAnimation();
+        state.u = clamp(newU, 5, 50);
+        state.angleDeg = clamp(newAngle, 5, 85);
+        state.t = 0;
+        syncParameterInputs();
+        updateAnalyticalSummary();
+        updateTelemetryAndScrubber();
+        drawCanvas();
+      }
+
+      els.sliderU.addEventListener('input', (e) => {
+        handleParamChange(parseFloat(e.target.value), state.angleDeg);
+      });
+
+      els.inputU.addEventListener('change', (e) => {
+        const val = parseFloat(e.target.value);
+        if (Number.isFinite(val)) {
+          handleParamChange(val, state.angleDeg);
+        } else {
+          syncParameterInputs();
+        }
+      });
+
+      els.sliderAngle.addEventListener('input', (e) => {
+        handleParamChange(state.u, parseFloat(e.target.value));
+      });
+
+      els.inputAngle.addEventListener('change', (e) => {
+        const val = parseFloat(e.target.value);
+        if (Number.isFinite(val)) {
+          handleParamChange(state.u, val);
+        } else {
+          syncParameterInputs();
+        }
+      });
+
+      els.btnPlayPause.addEventListener('click', () => {
+        if (state.playing) {
+          stopAnimation();
+          updateTelemetryAndScrubber();
+        } else {
+          startAnimation();
+        }
+      });
+
+      els.btnReset.addEventListener('click', () => {
+        resetSimulation();
+      });
+
+      const SPEED_CYCLE = [1.0, 0.5, 0.25];
+      els.btnSlowMo.addEventListener('click', () => {
+        const idx = SPEED_CYCLE.indexOf(state.speedMultiplier);
+        state.speedMultiplier = SPEED_CYCLE[(idx + 1) % SPEED_CYCLE.length];
+        const isSlow = state.speedMultiplier < 1.0;
+        els.btnSlowMo.textContent = state.speedMultiplier === 0.25 ? '0.25×' : `${state.speedMultiplier.toFixed(1)}×`;
+        els.btnSlowMo.classList.toggle('active-toggle', isSlow);
+        els.btnSlowMo.setAttribute('aria-pressed', String(isSlow));
+      });
+
+      els.sliderTime.addEventListener('input', (e) => {
+        if (state.mode === 'exam' && !state.examSubmitted) return;
+        stopAnimation();
+        state.t = parseFloat(e.target.value) || 0;
+        updateTelemetryAndScrubber();
+        drawCanvas();
+      });
+
+      els.btnNewQuestion.addEventListener('click', () => {
+        stopAnimation();
+        state.seed = Math.floor(1000 + Math.random() * 9000);
+        state.examSubmitted = false;
+        state.t = 0;
+        els.examLockPill.classList.add('visible');
+        els.examInputT.value = '';
+        els.examInputH.value = '';
+        els.examInputR.value = '';
+        clearExamFeedback();
+        renderExamProblem();
+        updateTelemetryAndScrubber();
+        drawCanvas();
+      });
+
+      els.examForm.addEventListener('submit', handleExamSubmit);
+
+      // Keyboard Shortcuts: Space (Play/Pause) and R (Reset)
+      window.addEventListener('keydown', (e) => {
+        const tag = document.activeElement ? document.activeElement.tagName : '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (state.mode === 'exam' && !state.examSubmitted) return;
+          if (state.playing) {
+            stopAnimation();
+            updateTelemetryAndScrubber();
+          } else {
+            startAnimation();
+          }
+        } else if (e.key === 'r' || e.key === 'R') {
+          e.preventDefault();
+          if (state.mode === 'exam' && !state.examSubmitted) return;
+          resetSimulation();
+        }
+      });
+
+      // Responsive Canvas Resize (rAF-debounced to avoid ResizeObserver loop notifications)
+      let resizeRafId = null;
+      function scheduleResize() {
+        if (resizeRafId !== null) return;
+        resizeRafId = requestAnimationFrame(() => {
+          resizeRafId = null;
+          resizeCanvas();
+        });
+      }
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(scheduleResize);
+        ro.observe(els.canvasStage);
+      }
+      window.addEventListener('resize', scheduleResize);
+
+      // ---------- Initial Boot ----------
+      syncParameterInputs();
+      updateAnalyticalSummary();
+      updateTelemetryAndScrubber();
+      resizeCanvas();
+    })();
+  </script>
+</body>
+</html>

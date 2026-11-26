@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VectorLab // Module 04: Refraction, Lenses &amp; Prism</title>
+<style>
+  /* ===== RESET & BASE ===== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:       #0A0A0A;
+    --surface:  #111111;
+    --surface2: #161616;
+    --border:   #262626;
+    --text:     #FFFFFF;
+    --muted:    #A1A1AA;
+    --pass:     #22C55E;
+    --fail:     #EF4444;
+    --accent:   #3B82F6;
+    --warn:     #F59E0B;
+    --ray1:     #60A5FA;
+    --ray2:     #34D399;
+    --ray3:     #F472B6;
+    --real:     #60A5FA;
+    --virtual:  #F59E0B;
+    --obj:      #FACC15;
+    --lens:     #A1A1AA;
+    --mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  }
+  html, body { width: 100%; height: 100%; background: var(--bg); color: var(--text); font-family: var(--sans); overflow: hidden; }
+
+  /* ===== HEADER ===== */
+  #header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 16px; height: 48px; border-bottom: 1px solid var(--border);
+    background: var(--surface); flex-shrink: 0; gap: 12px; flex-wrap: nowrap;
+  }
+  .hub-link {
+    display: inline-flex; align-items: center; font-family: var(--mono);
+    font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
+    color: var(--muted); text-decoration: none; border: 1px solid var(--border);
+    background: var(--bg); padding: 4px 8px; border-radius: 4px;
+    white-space: nowrap; flex-shrink: 0; transition: all 0.15s;
+  }
+  .hub-link:hover { color: var(--text); border-color: var(--muted); background: var(--surface2); }
+  #header-title {
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em;
+    color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1;
+  }
+  #header-title span { color: var(--text); }
+  .header-controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+  /* Mode Toggle */
+  .mode-toggle { display: flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .mode-btn {
+    padding: 5px 12px; font-size: 11px; font-family: var(--mono); letter-spacing: 0.05em;
+    background: transparent; color: var(--muted); border: none; cursor: pointer; transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .mode-btn.active { background: var(--surface2); color: var(--text); }
+  .mode-btn:hover:not(.active) { color: var(--text); }
+
+  /* System Select */
+  #system-select {
+    padding: 5px 10px; font-size: 11px; font-family: var(--mono);
+    background: var(--surface2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; cursor: pointer; outline: none;
+  }
+  #system-select option { background: var(--surface); }
+
+  /* ===== MAIN WORKSPACE ===== */
+  #workspace {
+    display: flex; width: 100%;
+    height: calc(100vh - 48px);
+  }
+
+  /* ===== LEFT PANE ===== */
+  #left-pane {
+    flex: 0 0 65%; display: flex; flex-direction: column;
+    border-right: 1px solid var(--border); overflow: hidden;
+  }
+  #canvas-wrap {
+    flex: 1; position: relative; overflow: hidden; background: var(--bg);
+    min-height: 0;
+  }
+  #canvas-wrap canvas { display: block; width: 100%; height: 100%; }
+
+  /* Telemetry Strip */
+  #telemetry {
+    flex-shrink: 0; height: 48px; background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; padding: 0 16px; gap: 24px;
+    font-family: var(--mono); font-size: 11px; overflow-x: auto; overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  #telemetry::-webkit-scrollbar { display: none; }
+  .tele-item { display: flex; align-items: center; gap: 6px; white-space: nowrap; flex-shrink: 0; }
+  .tele-label { color: var(--muted); }
+  .tele-val { color: var(--text); min-width: 60px; }
+  .tele-badge {
+    padding: 2px 8px; border-radius: 4px; font-size: 10px; letter-spacing: 0.05em;
+    font-weight: 600; color: var(--bg);
+  }
+  .badge-real { background: var(--pass); }
+  .badge-virtual { background: var(--warn); color: #000; }
+  .badge-tir { background: var(--fail); }
+  .badge-inf { background: var(--accent); }
+
+  /* ===== RIGHT PANE ===== */
+  #right-pane {
+    flex: 0 0 35%; display: flex; flex-direction: column;
+    overflow: hidden; background: var(--surface);
+  }
+  #right-inner {
+    flex: 1; overflow-y: auto; overflow-x: hidden;
+    padding: 16px; display: flex; flex-direction: column; gap: 12px;
+    scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 14px;
+  }
+  .card-title {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
+    color: var(--muted); text-transform: uppercase; margin-bottom: 10px;
+  }
+
+  /* Sliders & Inputs */
+  .control-row {
+    display: grid; grid-template-columns: 1fr 60px; gap: 8px;
+    align-items: center; margin-bottom: 10px;
+  }
+  .control-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .control-col { display: flex; flex-direction: column; }
+
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 4px; background: var(--border);
+    border-radius: 2px; outline: none; cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 14px; height: 14px;
+    background: var(--text); border-radius: 50%; cursor: pointer;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 14px; height: 14px; background: var(--text);
+    border-radius: 50%; border: none; cursor: pointer;
+  }
+  input[type="number"] {
+    width: 60px; padding: 4px 6px; font-family: var(--mono); font-size: 12px;
+    background: var(--surface); color: var(--text); border: 1px solid var(--border);
+    border-radius: 5px; outline: none; text-align: center;
+  }
+  input[type="number"]:focus { border-color: var(--accent); }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button { opacity: 0.5; }
+
+  /* Summary Card */
+  .summary-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  }
+  .summary-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; padding: 8px 10px;
+  }
+  .summary-key { font-size: 10px; color: var(--muted); font-family: var(--mono); }
+  .summary-val { font-size: 14px; font-family: var(--mono); color: var(--text); margin-top: 2px; }
+
+  /* Exam Mode */
+  .exam-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .seed-badge {
+    font-family: var(--mono); font-size: 10px; padding: 3px 8px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 4px;
+    color: var(--muted); letter-spacing: 0.05em;
+  }
+  .new-q-btn {
+    padding: 5px 12px; font-size: 11px; font-family: var(--mono);
+    background: transparent; color: var(--muted); border: 1px solid var(--border);
+    border-radius: 5px; cursor: pointer; transition: all 0.15s; letter-spacing: 0.05em;
+  }
+  .new-q-btn:hover { color: var(--text); border-color: var(--muted); }
+
+  .question-text {
+    font-size: 13px; line-height: 1.6; color: var(--text); margin-bottom: 12px;
+    padding: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+  }
+
+  .exam-input-row { margin-bottom: 8px; }
+  .exam-input-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; font-family: var(--mono); }
+  .exam-input {
+    width: 100%; padding: 7px 10px; font-family: var(--mono); font-size: 13px;
+    background: var(--surface); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; outline: none; transition: border-color 0.15s;
+  }
+  .exam-input:focus { border-color: var(--accent); }
+  .exam-input.correct { border-color: var(--pass); }
+  .exam-input.wrong { border-color: var(--fail); }
+  .exam-input.sign-err { border-color: var(--warn); }
+
+  .submit-btn {
+    width: 100%; padding: 9px; font-size: 12px; font-family: var(--mono);
+    background: var(--text); color: var(--bg); border: none; border-radius: 6px;
+    cursor: pointer; letter-spacing: 0.08em; font-weight: 700; transition: opacity 0.15s;
+    margin-top: 8px;
+  }
+  .submit-btn:hover { opacity: 0.9; }
+
+  .grade-result {
+    margin-top: 10px; padding: 10px; border-radius: 6px;
+    font-family: var(--mono); font-size: 11px; line-height: 1.6;
+    display: none;
+  }
+  .grade-result.show { display: block; }
+  .grade-pass { background: rgba(34,197,94,0.1); border: 1px solid var(--pass); color: var(--pass); }
+  .grade-fail { background: rgba(239,68,68,0.1); border: 1px solid var(--fail); color: var(--fail); }
+  .grade-mixed { background: rgba(245,158,11,0.1); border: 1px solid var(--warn); color: var(--warn); }
+  .grade-line { margin-bottom: 2px; }
+  .grade-line .gl-key { color: var(--muted); }
+
+  /* Mobile stacking */
+  @media (max-width: 768px) {
+    html, body { overflow-x: hidden; overflow-y: auto; }
+    #header { flex-wrap: wrap; height: auto; padding: 8px 12px; gap: 8px; }
+    #workspace { flex-direction: column; height: auto; }
+    #left-pane { flex: none; width: 100%; height: 60vw; min-height: 280px; border-right: none; border-bottom: 1px solid var(--border); }
+    #right-pane { flex: none; width: 100%; }
+    #right-inner { max-height: none; }
+    #header-title { font-size: 9px; white-space: normal; min-width: 0; }
+    .header-controls { width: 100%; justify-content: space-between; flex-wrap: wrap; }
+    #telemetry { height: auto; min-height: 48px; flex-wrap: wrap; padding: 8px 12px; gap: 8px 14px; overflow: visible; }
+    .tele-val { min-width: 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== HEADER ===== -->
+<header id="header">
+  <a href="../index.html" class="hub-link" data-testid="nav-hub">← HUB</a>
+  <div id="header-title">
+    <span>VECTORLAB // MODULE 04:</span> REFRACTION, LENSES &amp; PRISM — CBSE &amp; ISC CLASS X / XII
+  </div>
+  <div class="header-controls">
+    <div class="mode-toggle">
+      <button class="mode-btn active" data-testid="mode-sandbox" id="btn-sandbox" onclick="setMode('sandbox')">SANDBOX</button>
+      <button class="mode-btn" data-testid="mode-exam" id="btn-exam" onclick="setMode('exam')">EXAM</button>
+    </div>
+    <select id="system-select" data-testid="system-select" onchange="setSystem(this.value)">
+      <option value="convex">Convex Lens</option>
+      <option value="concave">Concave Lens</option>
+      <option value="prism">Triangular Prism</option>
+    </select>
+  </div>
+</header>
+
+<!-- ===== MAIN WORKSPACE ===== -->
+<div id="workspace">
+
+  <!-- LEFT PANE -->
+  <div id="left-pane">
+    <div id="canvas-wrap">
+      <canvas id="optical-canvas"></canvas>
+    </div>
+    <div id="telemetry">
+      <!-- filled by JS -->
+    </div>
+  </div>
+
+  <!-- RIGHT PANE -->
+  <div id="right-pane">
+    <div id="right-inner">
+      <!-- Sandbox controls -->
+      <div id="sandbox-panel">
+        <!-- filled by JS -->
+      </div>
+      <!-- Exam panel -->
+      <div id="exam-panel" style="display:none;">
+        <!-- filled by JS -->
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ========================================================
+   VECTORLAB MODULE 04 — Refraction, Lenses & Triangular Prism
+   Vanilla JS/HTML5/CSS3 — No external deps
+   ======================================================== */
+
+// ── State ──────────────────────────────────────────────────
+const STATE = {
+  mode: 'sandbox',       // 'sandbox' | 'exam'
+  systemType: 'convex',  // 'convex' | 'concave' | 'prism'
+  seed: 8542,
+  params: {},
+  groundTruth: {},
+  lastGradeResult: null,
+  submitted: false,
+};
+
+// Expose global QA hook (read-only via getter)
+Object.defineProperty(window, '__VECTOR_STATE__', {
+  get: () => JSON.parse(JSON.stringify({
+    mode: STATE.mode,
+    systemType: STATE.systemType,
+    seed: STATE.seed,
+    params: STATE.params,
+    groundTruth: STATE.groundTruth,
+    lastGradeResult: STATE.lastGradeResult,
+  })),
+  configurable: true,
+});
+
+// ── Canvas setup ───────────────────────────────────────────
+const canvas = document.getElementById('optical-canvas');
+const ctx = canvas.getContext('2d');
+let DPR = 1;
+let CW = 0, CH = 0; // logical px
+
+function resizeCanvas() {
+  const wrap = document.getElementById('canvas-wrap');
+  const rect = wrap.getBoundingClientRect();
+  DPR = window.devicePixelRatio || 1;
+  CW = rect.width;
+  CH = rect.height;
+  canvas.width  = Math.round(CW * DPR);
+  canvas.height = Math.round(CH * DPR);
+  canvas.style.width  = CW + 'px';
+  canvas.style.height = CH + 'px';
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  render();
+}
+window.addEventListener('resize', debounce(resizeCanvas, 60));
+
+// ── Default params ─────────────────────────────────────────
+function defaultParams(system) {
+  if (system === 'convex')  return { fMag: 15, uMag: 30, ho: 3 };
+  if (system === 'concave') return { fMag: 10, uMag: 20, ho: 3 };
+  if (system === 'prism')   return { A: 60, n: 1.5, i: 45 };
+}
+
+// ── Init ───────────────────────────────────────────────────
+STATE.params = defaultParams('convex');
+buildSandboxPanel();
+resizeCanvas();
+
+// ── Utility ────────────────────────────────────────────────
+function debounce(fn, ms) {
+  let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+}
+function rad(d) { return d * Math.PI / 180; }
+function deg(r) { return r * 180 / Math.PI; }
+function fmt(v, d=2) {
+  if (!isFinite(v)) return '∞';
+  return Number(v).toFixed(d);
+}
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+// ── Set Mode ───────────────────────────────────────────────
+function setMode(m) {
+  STATE.mode = m;
+  STATE.submitted = false;
+  document.getElementById('btn-sandbox').classList.toggle('active', m === 'sandbox');
+  document.getElementById('btn-exam').classList.toggle('active', m === 'exam');
+  document.getElementById('sandbox-panel').style.display = m === 'sandbox' ? '' : 'none';
+  document.getElementById('exam-panel').style.display    = m === 'exam'    ? '' : 'none';
+  if (m === 'exam') { buildExamPanel(); }
+  render();
+}
+
+// ── Set System ─────────────────────────────────────────────
+function setSystem(s) {
+  STATE.systemType = s;
+  STATE.submitted = false;
+  STATE.params = defaultParams(s);
+  buildSandboxPanel();
+  if (STATE.mode === 'exam') buildExamPanel();
+  render();
+}
+
+// ═══════════════════════════════════════════════════════════
+// OPTICS MATH
+// ═══════════════════════════════════════════════════════════
+
+// ── Lens Math ──────────────────────────────────────────────
+function lensCalc(fMag, uMag, ho, isConvex) {
+  const f = isConvex ? fMag : -fMag;
+  const u = -uMag; // object left of O → negative
+  const denom = u + f;
+  let v, m, hi, nature;
+
+  if (Math.abs(denom) < 0.05) {
+    // Singularity: object at focus
+    v = Infinity; m = Infinity; hi = Infinity;
+    nature = isConvex ? 'REAL & INVERTED (AT ∞)' : 'VIRTUAL & ERECT (AT ∞)';
+  } else {
+    v = (u * f) / denom;
+    m = v / u;
+    hi = m * ho;
+    if (!isConvex) {
+      // Concave always virtual erect diminished
+      nature = 'VIRTUAL & ERECT';
+    } else {
+      if (v > 0) nature = 'REAL & INVERTED';
+      else nature = 'VIRTUAL & ERECT';
+    }
+  }
+  return { f, u, v, m, hi, ho, nature };
+}
+
+// ── Prism Math ─────────────────────────────────────────────
+function prismCalc(A_deg, n, i_deg) {
+  const i = rad(i_deg);
+  const A = rad(A_deg);
+  const sinR1 = Math.sin(i) / n;
+  const r1 = Math.asin(clamp(sinR1, -1, 1));
+  const r1_deg = deg(r1);
+  const r2_deg = A_deg - r1_deg;
+  const r2 = rad(r2_deg);
+  const thetaC = Math.asin(1 / n);
+  const thetaC_deg = deg(thetaC);
+  const dMin_deg = 2 * deg(Math.asin(clamp(n * Math.sin(A / 2), -1, 1))) - A_deg;
+
+  let e_deg, delta_deg, tir = false;
+  const sinE = n * Math.sin(r2);
+  if (Math.abs(sinE) > 1 || r2_deg >= thetaC_deg) {
+    tir = true;
+    e_deg = null; delta_deg = null;
+  } else {
+    e_deg = deg(Math.asin(sinE));
+    delta_deg = i_deg + e_deg - A_deg;
+  }
+  return { r1_deg, r2_deg, e_deg, delta_deg, thetaC_deg, dMin_deg, tir };
+}
+
+// ═══════════════════════════════════════════════════════════
+// SANDBOX PANEL (RIGHT PANE)
+// ═══════════════════════════════════════════════════════════
+function buildSandboxPanel() {
+  const panel = document.getElementById('sandbox-panel');
+  const s = STATE.systemType;
+  const p = STATE.params;
+
+  if (s === 'prism') {
+    panel.innerHTML = `
+      <div class="card">
+        <div class="card-title">Prism Controls</div>
+        ${sliderRow('Prism Angle A (°)', 'sb-A', 30, 75, 1, p.A)}
+        ${sliderRow('Refractive Index n', 'sb-n', 1.30, 1.80, 0.01, p.n)}
+        ${sliderRow('Incidence Angle i (°)', 'sb-i', 20, 80, 1, p.i)}
+      </div>
+      <div class="card" id="summary-card">
+        <div class="card-title">Analytical Summary</div>
+        <div class="summary-grid" id="summary-grid"></div>
+      </div>
+    `;
+  } else {
+    const isConvex = s === 'convex';
+    panel.innerHTML = `
+      <div class="card">
+        <div class="card-title">${isConvex ? 'Convex' : 'Concave'} Lens Controls</div>
+        ${sliderRow('Focal Length |f| (cm)', 'sb-f', 5, 30, 0.5, p.fMag)}
+        ${sliderRow('Object Distance |u| (cm)', 'sb-u', 5, 80, 0.5, p.uMag)}
+        ${sliderRow('Object Height hₒ (cm)', 'sb-ho', 1, 10, 0.5, p.ho)}
+      </div>
+      <div class="card" id="summary-card">
+        <div class="card-title">Analytical Summary</div>
+        <div class="summary-grid" id="summary-grid"></div>
+      </div>
+    `;
+  }
+  attachSandboxListeners();
+  updateSummary();
+}
+
+function sliderRow(label, id, min, max, step, val) {
+  return `
+    <div class="control-col" style="margin-bottom:10px">
+      <div class="control-label">${label}</div>
+      <div class="control-row">
+        <input type="range" id="${id}-slider" min="${min}" max="${max}" step="${step}" value="${val}"
+          oninput="syncControl('${id}', parseFloat(this.value))">
+        <input type="number" id="${id}-num" min="${min}" max="${max}" step="${step}" value="${val}"
+          oninput="syncControl('${id}', parseFloat(this.value))">
+      </div>
+    </div>`;
+}
+
+function syncControl(id, val) {
+  if (!isFinite(val)) return;
+  const slid = document.getElementById(id + '-slider');
+  const num  = document.getElementById(id + '-num');
+  if (slid) slid.value = val;
+  if (num)  num.value  = val;
+  const s = STATE.systemType;
+  const p = STATE.params;
+  if (id === 'sb-A')  p.A    = clamp(val, 30, 75);
+  if (id === 'sb-n')  p.n    = clamp(val, 1.30, 1.80);
+  if (id === 'sb-i')  p.i    = clamp(val, 20, 80);
+  if (id === 'sb-f')  p.fMag = clamp(val, 5, 30);
+  if (id === 'sb-u')  p.uMag = clamp(val, 5, 80);
+  if (id === 'sb-ho') p.ho   = clamp(val, 1, 10);
+  updateSummary();
+  render();
+}
+
+function attachSandboxListeners() { /* listeners are inline via oninput */ }
+
+function updateSummary() {
+  const grid = document.getElementById('summary-grid');
+  if (!grid) return;
+  const s = STATE.systemType;
+  const p = STATE.params;
+  if (s === 'prism') {
+    const r = prismCalc(p.A, p.n, p.i);
+    grid.innerHTML = summaryItem('r₁', fmt(r.r1_deg) + '°') +
+      summaryItem('r₂', fmt(r.r2_deg) + '°') +
+      summaryItem('e', r.tir ? 'TIR' : fmt(r.e_deg) + '°') +
+      summaryItem('δ', r.tir ? 'TIR' : fmt(r.delta_deg) + '°') +
+      summaryItem('θc', fmt(r.thetaC_deg) + '°') +
+      summaryItem('δₘᵢₙ', fmt(r.dMin_deg) + '°');
+  } else {
+    const r = lensCalc(p.fMag, p.uMag, p.ho, s === 'convex');
+    grid.innerHTML = summaryItem('f', fmt(r.f) + ' cm') +
+      summaryItem('u', fmt(r.u) + ' cm') +
+      summaryItem('v', fmt(r.v) + ' cm') +
+      summaryItem('m', fmt(r.m)) +
+      summaryItem('hᵢ', fmt(r.hi) + ' cm') +
+      summaryItem('Nature', r.nature, true);
+  }
+}
+
+function summaryItem(key, val, full=false) {
+  return `<div class="summary-item${full ? '" style="grid-column:1/-1' : ''}">
+    <div class="summary-key">${key}</div>
+    <div class="summary-val">${val}</div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════
+// EXAM PANEL
+// ═══════════════════════════════════════════════════════════
+let examQ = null; // current exam question
+
+function buildExamPanel() {
+  examQ = generateQuestion();
+  STATE.groundTruth = examQ.truth;
+  STATE.submitted = false;
+  STATE.lastGradeResult = null;
+
+  const panel = document.getElementById('exam-panel');
+  const isLens = examQ.type !== 'prism';
+  const inp1Label = isLens ? 'Image Distance v (cm) — with sign' : 'Refraction Angle r₁ (°)';
+  const inp2Label = isLens ? 'Magnification m — with sign'       : 'Emergence Angle e (°)';
+  const inp3Label = isLens ? 'Image Height hᵢ (cm) — with sign'  : 'Angle of Deviation δ (°)';
+
+  panel.innerHTML = `
+    <div class="card">
+      <div class="exam-header">
+        <div class="card-title" style="margin:0">Exam Question</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <div class="seed-badge">SEED #${STATE.seed}</div>
+          <button class="new-q-btn" data-testid="new-question" onclick="newQuestion()">New Question</button>
+        </div>
+      </div>
+      <div class="question-text" id="q-text">${examQ.text}</div>
+      <div class="exam-input-row">
+        <div class="exam-input-label">${inp1Label}</div>
+        <input type="number" class="exam-input" id="inp1" data-testid="input-1" placeholder="Enter value">
+      </div>
+      <div class="exam-input-row">
+        <div class="exam-input-label">${inp2Label}</div>
+        <input type="number" class="exam-input" id="inp2" data-testid="input-2" placeholder="Enter value">
+      </div>
+      <div class="exam-input-row">
+        <div class="exam-input-label">${inp3Label}</div>
+        <input type="number" class="exam-input" id="inp3" data-testid="input-3" placeholder="Enter value">
+      </div>
+      <button class="submit-btn" onclick="submitExam()">SUBMIT ANSWER</button>
+      <div class="grade-result" id="grade-result"></div>
+    </div>
+  `;
+  updateTelemetry(); // show masked
+}
+
+function newQuestion() {
+  STATE.seed = Math.floor(10000 + Math.random() * 89999);
+  STATE.submitted = false;
+  buildExamPanel();
+  render();
+}
+
+
+// ── Question Generator ─────────────────────────────────────
+function generateQuestion() {
+  let seed = STATE.seed;
+  function nextInt(lo, hi) { seed = ((1664525 * seed + 1013904223) >>> 0); return lo + (seed % (hi - lo + 1)); }
+  function nextFloat(lo, hi, dp=1) { seed = ((1664525 * seed + 1013904223) >>> 0); return parseFloat((lo + (seed / 2**32) * (hi - lo)).toFixed(dp)); }
+
+  const types = ['convex', 'concave', 'prism'];
+  const typeIdx = nextInt(0, 2);
+  const type = types[typeIdx];
+
+  if (type === 'convex' || type === 'concave') {
+    const isConvex = type === 'convex';
+    let fMag, uMag, ho;
+    // Guarantee |u + f| >= 4 cm
+    let attempts = 0;
+    do {
+      fMag = nextInt(8, 25);
+      uMag = nextInt(8, 70);
+      ho   = nextInt(2, 8);
+      attempts++;
+    } while (Math.abs(-uMag + (isConvex ? fMag : -fMag)) < 4 && attempts < 20);
+
+    const r = lensCalc(fMag, uMag, ho, isConvex);
+    const lensName = isConvex ? 'convex' : 'concave';
+    const signNote = isConvex ? '' : ' (Concave lens, f is negative)';
+
+    // Update canvas params for exam
+    STATE.params = { fMag, uMag, ho };
+    STATE.systemType = type;
+    document.getElementById('system-select').value = type;
+
+    const qText = `A ${lensName} lens has a focal length of ${fMag} cm${signNote}. An object of height ${ho} cm is placed ${uMag} cm from the optical center. Using the New Cartesian Sign Convention, find: (i) Image position v, (ii) Magnification m, (iii) Image height hᵢ.`;
+    return {
+      type,
+      text: qText,
+      truth: { v: r.v, m: r.m, hi: r.hi },
+    };
+  } else {
+    // Prism — guarantee r2 <= thetaC - 3° (finite emergence, non-TIR)
+    let A_deg = 60, n = 1.5, i_deg = 45; // safe fallback defaults
+    let attempts = 0;
+    do {
+      const cA = nextInt(45, 70);
+      const cn = nextFloat(1.40, 1.70, 2);
+      const ci = nextInt(25, 70);
+      const pc = prismCalc(cA, cn, ci);
+      if (!pc.tir && pc.r2_deg <= pc.thetaC_deg - 3) {
+        A_deg = cA; n = cn; i_deg = ci;
+        break;
+      }
+      attempts++;
+    } while (attempts < 50);
+
+    const r = prismCalc(A_deg, n, i_deg);
+    // Safety net: if still TIR after 50 attempts (shouldn't happen), use the safe defaults
+    if (r.tir || r.e_deg === null) {
+      // force a known-safe config: A=60, n=1.5, i=45
+      A_deg = 60; n = 1.5; i_deg = 45;
+    }
+    const rFinal = prismCalc(A_deg, n, i_deg);
+    STATE.params = { A: A_deg, n, i: i_deg };
+    STATE.systemType = 'prism';
+    document.getElementById('system-select').value = 'prism';
+
+    const qText = `A ray of light passes through a glass prism with prism angle A = ${A_deg}° and refractive index n = ${n}. The angle of incidence at the first face is i = ${i_deg}°. Find: (i) Angle of refraction r₁, (ii) Angle of emergence e, (iii) Angle of deviation δ.`;
+    return {
+      type: 'prism',
+      text: qText,
+      truth: { r1: rFinal.r1_deg, e: rFinal.e_deg, delta: rFinal.delta_deg },
+    };
+  }
+}
+
+// ── Grading ────────────────────────────────────────────────
+function gradeValue(user, truth, label, isAngle=false) {
+  // Robust empty / non-numeric guard — isNaN('') === false in JS, so check string first
+  const strUser = (user === null || user === undefined) ? '' : String(user).trim();
+  if (strUser === '') {
+    return { status: 'empty', msg: `${label}: No answer provided` };
+  }
+  const uVal = parseFloat(strUser);
+  if (isNaN(uVal)) {
+    return { status: 'empty', msg: `${label}: No answer provided` };
+  }
+  const tVal = parseFloat(truth);
+  // Guard against null truth (e.g. TIR exam edge-case)
+  if (isNaN(tVal)) {
+    return { status: 'fail', msg: `${label}: No valid answer for this configuration` };
+  }
+  const absT = Math.abs(tVal);
+  const diff = Math.abs(uVal - tVal);
+  const relTol = 0.015; // 1.5%
+  const absTol = absT < 20 ? 0.3 : absT * relTol;
+  const withinTol = diff <= absTol;
+
+  // Sign check for lens values
+  const signOk = Math.sign(uVal) === Math.sign(tVal) || tVal === 0;
+
+  if (!signOk && Math.abs(Math.abs(uVal) - Math.abs(tVal)) <= absTol) {
+    return { status: 'sign', msg: `${label}: SIGN CONVENTION ERROR — magnitude OK but sign wrong` };
+  }
+  if (withinTol && signOk) {
+    return { status: 'pass', msg: `${label}: Correct ✓ (${fmt(tVal,3)})` };
+  }
+  return { status: 'fail', msg: `${label}: Incorrect — expected ${fmt(tVal,3)}, got ${fmt(uVal,3)}` };
+}
+
+function submitExam() {
+  if (!examQ) return;
+  const v1 = document.getElementById('inp1').value.trim();
+  const v2 = document.getElementById('inp2').value.trim();
+  const v3 = document.getElementById('inp3').value.trim();
+
+  let results;
+  if (examQ.type !== 'prism') {
+    results = [
+      gradeValue(v1, examQ.truth.v,  'v (cm)', false),
+      gradeValue(v2, examQ.truth.m,  'm', false),
+      gradeValue(v3, examQ.truth.hi, 'hᵢ (cm)', false),
+    ];
+  } else {
+    results = [
+      gradeValue(v1, examQ.truth.r1,    'r₁ (°)', true),
+      gradeValue(v2, examQ.truth.e,     'e (°)',   true),
+      gradeValue(v3, examQ.truth.delta, 'δ (°)',   true),
+    ];
+  }
+
+  // Annotate inputs
+  ['inp1','inp2','inp3'].forEach((id, idx) => {
+    const el = document.getElementById(id);
+    el.classList.remove('correct','wrong','sign-err');
+    const r = results[idx];
+    if (r.status === 'pass')  el.classList.add('correct');
+    else if (r.status === 'sign') el.classList.add('sign-err');
+    else if (r.status === 'fail' || r.status === 'empty') el.classList.add('wrong');
+  });
+
+  const allPass = results.every(r => r.status === 'pass');
+  const anySign = results.some(r => r.status === 'sign');
+  const anyFail = results.some(r => r.status === 'fail' || r.status === 'empty');
+
+  let cls = allPass ? 'grade-pass' : (anyFail ? 'grade-fail' : 'grade-mixed');
+  const header = allPass ? '✓ ALL CORRECT' : (anySign ? '⚠ SIGN ERRORS' : '✗ INCORRECT');
+
+  const resDiv = document.getElementById('grade-result');
+  resDiv.className = 'grade-result show ' + cls;
+  resDiv.innerHTML = `<div style="font-weight:700;margin-bottom:6px">${header}</div>` +
+    results.map(r => `<div class="grade-line">${r.msg}</div>`).join('');
+
+  STATE.submitted = true;
+  STATE.lastGradeResult = { results, allPass };
+
+  render(); // Reveal rays after submission
+  updateTelemetry();
+}
+
+// ═══════════════════════════════════════════════════════════
+// TELEMETRY STRIP
+// ═══════════════════════════════════════════════════════════
+function updateTelemetry() {
+  const tel = document.getElementById('telemetry');
+  const masked = STATE.mode === 'exam' && !STATE.submitted;
+  const mv = v => masked ? '--.--' : v;
+  const s = STATE.systemType;
+  const p = STATE.params;
+
+  if (s === 'prism') {
+    const r = prismCalc(p.A || 60, p.n || 1.5, p.i || 45);
+    tel.innerHTML = `
+      <div class="tele-item"><span class="tele-label">r₁</span><span class="tele-val">${mv(fmt(r.r1_deg))}°</span></div>
+      <div class="tele-item"><span class="tele-label">r₂</span><span class="tele-val">${mv(fmt(r.r2_deg))}°</span></div>
+      <div class="tele-item"><span class="tele-label">e</span><span class="tele-val">${mv(r.tir ? 'TIR' : fmt(r.e_deg)+'°')}</span></div>
+      <div class="tele-item"><span class="tele-label">δ</span><span class="tele-val">${mv(r.tir ? 'TIR' : fmt(r.delta_deg)+'°')}</span></div>
+      <div class="tele-item"><span class="tele-label">θc</span><span class="tele-val">${mv(fmt(r.thetaC_deg))}°</span></div>
+      ${r.tir && !masked ? '<div class="tele-item"><span class="tele-badge badge-tir">TIR</span></div>' : ''}
+    `;
+  } else {
+    const r = lensCalc(p.fMag||15, p.uMag||30, p.ho||3, s==='convex');
+    let natureBadge = '';
+    if (!masked) {
+      if (!isFinite(r.v)) natureBadge = '<span class="tele-badge badge-inf">AT INFINITY</span>';
+      else if (r.v > 0) natureBadge = '<span class="tele-badge badge-real">REAL & INVERTED</span>';
+      else natureBadge = '<span class="tele-badge badge-virtual">VIRTUAL & ERECT</span>';
+    }
+    tel.innerHTML = `
+      <div class="tele-item"><span class="tele-label">v</span><span class="tele-val">${mv(fmt(r.v))} cm</span></div>
+      <div class="tele-item"><span class="tele-label">m</span><span class="tele-val">${mv(fmt(r.m))}</span></div>
+      <div class="tele-item"><span class="tele-label">hᵢ</span><span class="tele-val">${mv(fmt(r.hi))} cm</span></div>
+      <div class="tele-item">${natureBadge || (masked ? '' : '')}</div>
+    `;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// DRAWING HELPERS
+// ═══════════════════════════════════════════════════════════
+function drawArrowhead(x, y, angle, color, size=7) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-size, size*0.4);
+  ctx.lineTo(-size, -size*0.4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawLine(x1, y1, x2, y2, color, width=1.5, dashed=false, arrowMid=false) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  if (dashed) ctx.setLineDash([6, 4]);
+  else ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  if (arrowMid) {
+    const mx = (x1+x2)/2, my = (y1+y2)/2;
+    const angle = Math.atan2(y2-y1, x2-x1);
+    drawArrowhead(mx, my, angle, color, 7);
+  }
+  ctx.restore();
+}
+
+function labelAt(text, x, y, color='#A1A1AA', size=11, align='center', baseline='middle') {
+  ctx.save();
+  ctx.font = `${size}px 'JetBrains Mono', monospace`;
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.textBaseline = baseline;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+// ═══════════════════════════════════════════════════════════
+// LENS RENDERER
+// ═══════════════════════════════════════════════════════════
+function renderLens() {
+  const s = STATE.systemType;
+  const p = STATE.params;
+  const isConvex = s === 'convex';
+  const r = lensCalc(p.fMag, p.uMag, p.ho, isConvex);
+
+  // Coordinate system: O at center, scale factor
+  // We want f, 2f, u to fit within canvas
+  // Scale: map optical cm to canvas px
+  const OX = CW * 0.5;      // optical center X
+  const OY = CH * 0.5;      // optical center Y (principal axis)
+  const maxCm = 90;          // cm that fits on half-width
+  const scale = (CW * 0.44) / maxCm; // px per cm
+
+  function toPx(cm_x, cm_y) {
+    return [OX + cm_x * scale, OY - cm_y * scale];
+  }
+  function px_x(cm_x) { return OX + cm_x * scale; }
+  function px_y(cm_y) { return OY - cm_y * scale; }
+
+  ctx.clearRect(0, 0, CW, CH);
+
+  // ── Grid / axis ──
+  ctx.save();
+  ctx.strokeStyle = '#1C1C1C';
+  ctx.lineWidth = 1;
+  // vertical lines every 10cm
+  for (let x = -90; x <= 90; x += 10) {
+    const px = px_x(x);
+    if (px < 0 || px > CW) continue;
+    ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, CH); ctx.stroke();
+  }
+  ctx.restore();
+
+  // Principal axis
+  drawLine(0, OY, CW, OY, '#333333', 1);
+
+  // Lens vertical axis
+  const lensH = Math.min(CH * 0.75, 200);
+  drawLine(OX, OY - lensH/2, OX, OY + lensH/2, '#444444', 1);
+
+  // ── Lens Shape ──
+  const lW = 20, lH = lensH * 0.85;
+  ctx.save();
+  ctx.strokeStyle = '#A1A1AA';
+  ctx.lineWidth = 2;
+  ctx.fillStyle = 'rgba(100,180,255,0.05)';
+  if (isConvex) {
+    // Biconvex
+    ctx.beginPath();
+    ctx.moveTo(OX, OY - lH/2);
+    ctx.bezierCurveTo(OX + lW*1.5, OY - lH/3, OX + lW*1.5, OY + lH/3, OX, OY + lH/2);
+    ctx.bezierCurveTo(OX - lW*1.5, OY + lH/3, OX - lW*1.5, OY - lH/3, OX, OY - lH/2);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    // Arrows (converging)
+    drawArrowhead(OX, OY - lH/2, -Math.PI/2, '#A1A1AA', 9);
+    drawArrowhead(OX, OY + lH/2,  Math.PI/2, '#A1A1AA', 9);
+  } else {
+    // Biconcave
+    ctx.beginPath();
+    ctx.moveTo(OX, OY - lH/2);
+    ctx.bezierCurveTo(OX - lW, OY - lH/3, OX - lW, OY + lH/3, OX, OY + lH/2);
+    ctx.bezierCurveTo(OX + lW, OY + lH/3, OX + lW, OY - lH/3, OX, OY - lH/2);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    drawArrowhead(OX, OY - lH/2, -Math.PI/2, '#A1A1AA', 9);
+    drawArrowhead(OX, OY + lH/2,  Math.PI/2, '#A1A1AA', 9);
+  }
+  ctx.restore();
+
+  // ── Focus labels ──
+  const f = r.f;
+  const fpts = [
+    { x: 2*f,  label: '2F₂' },
+    { x: f,    label: 'F₂'  },
+    { x: 0,    label: 'O'   },
+    { x: -f,   label: 'F₁'  },
+    { x: -2*f, label: '2F₁' },
+  ];
+  fpts.forEach(pt => {
+    const px = px_x(pt.x);
+    if (px < 10 || px > CW - 10) return;
+    ctx.save();
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(px, OY-5); ctx.lineTo(px, OY+5); ctx.stroke();
+    ctx.restore();
+    labelAt(pt.label, px, OY + 18, '#777', 10);
+  });
+
+  // ── Object AB ──
+  const objX = r.u; // u is negative
+  const objH = r.ho;
+  const [oX, oBase] = toPx(objX, 0);
+  const [, oTip] = toPx(objX, objH);
+  if (oX > 5 && oX < CW - 5) {
+    drawLine(oX, oBase, oX, oTip, '#FACC15', 2);
+    drawArrowhead(oX, oTip, -Math.PI/2, '#FACC15', 8);
+    labelAt('A', oX - 10, oTip - 4, '#FACC15', 11, 'right');
+    labelAt('B', oX - 10, oBase + 4, '#FACC15', 11, 'right');
+  }
+
+  // ── Exam mode: hide rays and image until submit ──
+  const showRays = !(STATE.mode === 'exam' && !STATE.submitted);
+
+  if (!showRays) {
+    updateTelemetry();
+    return;
+  }
+
+  // ── Three Principal Rays ──
+  const tipX = r.u;        // object tip x (cm)
+  const tipY = r.ho;       // object tip y (cm)
+  const imgX = r.v;        // image x (cm), may be ±∞
+  const imgY = r.hi;       // image y (cm), may be ±∞
+
+  const infinity = 300; // cm, for rendering "parallel" rays
+
+  if (!isFinite(r.v)) {
+    // Singularity — emergent rays are parallel
+    // Ray 1: Parallel → hits paraxial plane at y=ho → refracts through F2 (convex)
+    // But since object IS at focus → emergent rays are all parallel to axis
+    // Ray 1: from (u, ho) parallel to axis → hits lens at (0, ho) → emerges parallel (special case)
+    const c1 = '#60A5FA';
+    drawLine(px_x(tipX), px_y(tipY), OX, px_y(tipY), c1, 1.5, false, true);
+    drawLine(OX, px_y(tipY), CW, px_y(tipY), c1, 1.5, false, true);
+
+    // Ray 2: through O undeviated
+    const c2 = '#34D399';
+    const slope2 = tipY / tipX;
+    const extY2 = slope2 * (-infinity);
+    drawLine(px_x(tipX), px_y(tipY), OX, OY, c2, 1.5, false, true);
+    drawLine(OX, OY, px_x(-infinity), px_y(extY2), c2, 1.5, false, true);
+
+    // Ray 3: toward F1 → emerges parallel
+    const c3 = '#F472B6';
+    const nf = isConvex ? f : -f;
+    const slope3 = (tipY - 0) / (tipX - (-nf));
+    const hitLensY3 = tipY + slope3 * (0 - tipX);
+    drawLine(px_x(tipX), px_y(tipY), OX, px_y(hitLensY3), c3, 1.5, false, true);
+    drawLine(OX, px_y(hitLensY3), CW, px_y(hitLensY3), c3, 1.5, false, true);
+
+    updateTelemetry();
+    return;
+  }
+
+  // General case — compute rays hitting paraxial plane at x=0
+  // Ray 1: Parallel to axis from (u, ho) → hits paraxial plane at (0, ho) → refracts
+  const c1 = '#60A5FA';
+  const r1HitY = tipY; // hits paraxial plane at y = ho
+  if (isConvex) {
+    // After lens: goes through F2 (f, 0)
+    // Extension beyond image
+    const dxExt = (imgX > 0) ? 60 : -60;
+    drawLine(px_x(tipX), px_y(tipY), OX, px_y(r1HitY), c1, 1.5, false, true);
+    drawLine(OX, px_y(r1HitY), px_x(imgX + dxExt), px_y(imgY + (imgY - r1HitY)/(imgX - 0) * dxExt), c1, 1.5, imgX < 0, true);
+    // If virtual (imgX < 0): draw backward extension as dashed
+    if (imgX < 0) {
+      drawLine(OX, px_y(r1HitY), px_x(imgX - 20), px_y(imgY + (imgY - r1HitY)/(imgX) * (-20 - 0)), c1, 1, true);
+    }
+  } else {
+    // Concave: incident parallel → after lens diverges away from F1 (which is on right side: f<0 so F1 at x=f<0 (left))
+    // The refracted ray appears to come from F1
+    const f1X = f; // f < 0 for concave
+    // slope from (0, ho) pointing away from F1
+    const slopeDiv = (r1HitY - 0) / (0 - f1X);
+    const extX = 80;
+    drawLine(px_x(tipX), px_y(tipY), OX, px_y(r1HitY), c1, 1.5, false, true);
+    drawLine(OX, px_y(r1HitY), px_x(extX), px_y(r1HitY + slopeDiv * extX), c1, 1.5, false, true);
+    // backward dashed extension showing virtual image
+    drawLine(OX, px_y(r1HitY), px_x(imgX - 10), px_y(imgY + (imgY - r1HitY)/(imgX)*(- 10)), c1, 1, true);
+  }
+
+  // Ray 2: Straight through O undeviated
+  const c2 = '#34D399';
+  // From (tipX, tipY) through (0,0) — slope = tipY/tipX (both negative for real object above axis)
+  const slopeR2 = tipY / tipX; // slope of the undeviated ray through O
+  drawLine(px_x(tipX), px_y(tipY), OX, OY, c2, 1.5, false, true);
+  if (imgX > 0) {
+    // Real image: continue forward (right of O) through image to edge
+    drawLine(OX, OY, px_x(imgX + 40), px_y(slopeR2 * (imgX + 40)), c2, 1.5, false, true);
+  } else {
+    // Virtual image: continue forward (right of O) in the same direction as incident ray from O
+    // The ray through O goes in direction of the incident slope; on the right side slope = slopeR2
+    drawLine(OX, OY, px_x(80), px_y(slopeR2 * 80), c2, 1.5, false, true);
+    // Dashed backward extension from O to the left showing the virtual image intersection
+    drawLine(OX, OY, px_x(-50), px_y(slopeR2 * (-50)), c2, 1, true);
+  }
+
+  // Ray 3: Through F1 (or directed toward F2) → emerges parallel
+  const c3 = '#F472B6';
+  if (isConvex) {
+    // Ray from tip through F1 (-f, 0) → hits paraxial plane at some y → emerges parallel
+    const f1X = -f; // F1 is at x = -f (positive distance from O on left)
+    const slope3 = (tipY - 0) / (tipX - f1X);
+    const hitY3 = tipY + slope3 * (0 - tipX); // y at x=0
+    drawLine(px_x(tipX), px_y(tipY), OX, px_y(hitY3), c3, 1.5, false, true);
+    drawLine(OX, px_y(hitY3), px_x(80), px_y(hitY3), c3, 1.5, false, true);
+  } else {
+    // Concave lens Ray 3 (CBSE/NCERT rule):
+    // A ray directed towards the second principal focus F₂, which for a concave lens under
+    // New Cartesian sign convention is at x = f < 0 (left of lens, same side as object).
+    // After refraction it emerges parallel to the principal axis.
+    //
+    // However the standard diagram shows the ray going toward the right-side virtual focus.
+    // For a concave lens: F₁ is on the left at x = -f > 0  (NO — wait)
+    //
+    // New Cartesian for concave: f < 0
+    //   F₂ is at x = f  (negative — left of O, same side as object)
+    //   F₁ is at x = -f (positive — right of O, transmission side)
+    //
+    // CBSE Ray 3: incident ray heading toward F₁ (on transmission side, x = -f > 0)
+    //             → after refraction emerges parallel to principal axis.
+    // This is the physically correct rule: "a ray going toward the focal point on the
+    // other side of the lens emerges parallel after refraction."
+    const f1X = -f; // -f > 0 for concave (f < 0) — focal point on transmission side
+    const slope3 = (tipY - 0) / (tipX - f1X);
+    const hitY3 = tipY + slope3 * (0 - tipX);
+    drawLine(px_x(tipX), px_y(tipY), OX, px_y(hitY3), c3, 1.5, false, true);
+    drawLine(OX, px_y(hitY3), px_x(80), px_y(hitY3), c3, 1.5, false, true);
+  }
+
+  // ── Image A'B' ──
+  const imgReal = r.v > 0;
+  const imgColor = imgReal ? '#60A5FA' : '#F59E0B';
+  const [iX, iBase] = toPx(imgX, 0);
+  const [, iTip] = toPx(imgX, imgY);
+  if (iX > 5 && iX < CW - 5 && Math.abs(iTip - iBase) > 2) {
+    drawLine(iX, iBase, iX, iTip, imgColor, 2, !imgReal);
+    drawArrowhead(iX, iTip, imgY > 0 ? -Math.PI/2 : Math.PI/2, imgColor, 7);
+    labelAt("A'", iX + 8, iTip - 4, imgColor, 11, 'left');
+    labelAt("B'", iX + 8, iBase + 4, imgColor, 11, 'left');
+  }
+
+  updateTelemetry();
+}
+
+// ═══════════════════════════════════════════════════════════
+// PRISM RENDERER
+// ═══════════════════════════════════════════════════════════
+function renderPrism() {
+  const p = STATE.params;
+  const A_deg = p.A || 60;
+  const n = p.n || 1.5;
+  const i_deg = p.i || 45;
+  const result = prismCalc(A_deg, n, i_deg);
+
+  ctx.clearRect(0, 0, CW, CH);
+
+  // Prism geometry: equilateral/isosceles triangle
+  // Apex at top-center, base at bottom
+  const cx = CW * 0.5;
+  const cy = CH * 0.5;
+  const prismH = Math.min(CH * 0.6, 240);
+  const A_rad = rad(A_deg);
+  const baseHalf = prismH * Math.tan(A_rad / 2);
+
+  // Vertices: apex at top, base corners at bottom
+  const apex = { x: cx, y: cy - prismH * 0.45 };
+  const baseL = { x: cx - baseHalf, y: cy + prismH * 0.55 };
+  const baseR = { x: cx + baseHalf, y: cy + prismH * 0.55 };
+
+  // Clamp prism to canvas
+  const scale = Math.min(1, (CW * 0.75) / (2 * baseHalf), (CH * 0.8) / prismH);
+  function sp(pt) { return { x: cx + (pt.x - cx)*scale, y: cy + (pt.y - cy)*scale }; }
+  const A_ = sp(apex), BL = sp(baseL), BR = sp(baseR);
+
+  // Draw prism
+  ctx.save();
+  ctx.fillStyle = 'rgba(60,180,255,0.05)';
+  ctx.strokeStyle = '#A1A1AA';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(A_.x, A_.y);
+  ctx.lineTo(BL.x, BL.y);
+  ctx.lineTo(BR.x, BR.y);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.restore();
+
+  // Label apex angle
+  labelAt('A = ' + A_deg + '°', A_.x, A_.y - 16, '#A1A1AA', 11);
+
+  // ── Left face normal and incident/refracted ray ──
+  // Left face: from A_ to BL
+  const leftFace = { dx: BL.x - A_.x, dy: BL.y - A_.y };
+  const leftLen = Math.sqrt(leftFace.dx**2 + leftFace.dy**2);
+  const leftNorm = { x: -leftFace.dy / leftLen, y: leftFace.dx / leftLen };
+  // Make sure normal points outward (to the left)
+  if (leftNorm.x > 0) { leftNorm.x = -leftNorm.x; leftNorm.y = -leftNorm.y; }
+
+  // Entry point: midpoint of left face
+  const entryT = 0.45;
+  const entry = {
+    x: A_.x + leftFace.dx * entryT,
+    y: A_.y + leftFace.dy * entryT,
+  };
+
+  // Incident ray direction (angle i from normal, coming from left)
+  // Normal on left face points left-ish, so incident comes from left at angle i
+  const normalAngle = Math.atan2(leftNorm.y, leftNorm.x);    // outward normal angle
+  const incidentAngle = normalAngle + Math.PI + rad(i_deg);  // coming from outside
+  const incidentDir = { x: Math.cos(incidentAngle), y: Math.sin(incidentAngle) };
+
+  // Draw dashed normal at entry
+  const normLen = 55;
+  drawLine(entry.x + leftNorm.x * normLen, entry.y + leftNorm.y * normLen,
+           entry.x - leftNorm.x * normLen, entry.y - leftNorm.y * normLen,
+           '#444', 1, true);
+
+  // Incident ray (from outside, hits entry)
+  const incRayLen = 90;
+  const incStart = {
+    x: entry.x - incidentDir.x * incRayLen,
+    y: entry.y - incidentDir.y * incRayLen,
+  };
+  drawLine(incStart.x, incStart.y, entry.x, entry.y, '#FACC15', 2, false, true);
+
+  // Label i
+  labelAt('i = ' + fmt(i_deg, 1) + '°', incStart.x + (entry.x - incStart.x)*0.3,
+          incStart.y + (entry.y - incStart.y)*0.3 - 14, '#FACC15', 10);
+
+  // Refracted ray inside prism (angle r1 from internal normal)
+  const r1_rad = rad(result.r1_deg);
+  // Internal refracted direction: rotate from inward normal by r1
+  const inwardNormAngle = normalAngle + Math.PI; // into prism
+  const refractAngleInside = inwardNormAngle + r1_rad;
+  const refractDir = { x: Math.cos(refractAngleInside), y: Math.sin(refractAngleInside) };
+
+  // ── Right face ──
+  const rightFace = { dx: BR.x - A_.x, dy: BR.y - A_.y };
+  const rightLen = Math.sqrt(rightFace.dx**2 + rightFace.dy**2);
+  const rightNorm = { x: rightFace.dy / rightLen, y: -rightFace.dx / rightLen };
+  // Ensure right normal points outward (to the right)
+  if (rightNorm.x < 0) { rightNorm.x = -rightNorm.x; rightNorm.y = -rightNorm.y; }
+
+  // Find where refracted ray hits right face
+  // Parametric: entry + t*refractDir = A_ + s*rightFace
+  // Solve: t*refractDir.x - s*rightFace.dx = A_.x - entry.x
+  //         t*refractDir.y - s*rightFace.dy = A_.y - entry.y
+  const denom = refractDir.x * (-rightFace.dy) - refractDir.y * (-rightFace.dx);
+  let exit = null, s_param = -1;
+  if (Math.abs(denom) > 0.001) {
+    const rhs_x = A_.x - entry.x;
+    const rhs_y = A_.y - entry.y;
+    const t = (rhs_x * (-rightFace.dy) - rhs_y * (-rightFace.dx)) / denom;
+    s_param = (refractDir.x * rhs_y - refractDir.y * rhs_x) / denom;
+    if (t > 0 && s_param >= 0 && s_param <= 1) {
+      exit = { x: entry.x + t * refractDir.x, y: entry.y + t * refractDir.y };
+    }
+  }
+  // Fallback if intersection fails
+  if (!exit) {
+    exit = { x: (A_.x + BR.x) / 2 * 0.7 + entry.x * 0.3, y: (A_.y + BR.y) / 2 };
+    s_param = 0.5;
+  }
+
+  // Show exam mode: hide emergent ray until submit
+  const showRays = !(STATE.mode === 'exam' && !STATE.submitted);
+
+  if (showRays) {
+    // Draw refracted ray inside prism
+    drawLine(entry.x, entry.y, exit.x, exit.y, '#34D399', 2, false, true);
+    labelAt('r₁ = ' + fmt(result.r1_deg, 1) + '°', (entry.x+exit.x)/2 + 10, (entry.y+exit.y)/2 - 12, '#34D399', 10);
+
+    // Dashed normal at exit
+    drawLine(exit.x + rightNorm.x * normLen, exit.y + rightNorm.y * normLen,
+             exit.x - rightNorm.x * normLen, exit.y - rightNorm.y * normLen,
+             '#444', 1, true);
+
+    if (!result.tir) {
+      // Emergent ray
+      const e_rad = rad(result.e_deg);
+      const outwardAngle = Math.atan2(rightNorm.y, rightNorm.x);
+      const emergentAngle = outwardAngle - e_rad; // on the right side of normal
+      const emergentDir = { x: Math.cos(emergentAngle), y: Math.sin(emergentAngle) };
+      const emergentLen = 90;
+      const emergentEnd = {
+        x: exit.x + emergentDir.x * emergentLen,
+        y: exit.y + emergentDir.y * emergentLen,
+      };
+      drawLine(exit.x, exit.y, emergentEnd.x, emergentEnd.y, '#F472B6', 2, false, true);
+      labelAt('e = ' + fmt(result.e_deg, 1) + '°', exit.x + emergentDir.x * 50 + 14, exit.y + emergentDir.y * 50, '#F472B6', 10);
+      labelAt('r₂ = ' + fmt(result.r2_deg, 1) + '°', exit.x - 14, exit.y - 20, '#A1A1AA', 10, 'right');
+
+      // Deviation angle arc & label
+      // Extended incident direction
+      const extIncEnd = {
+        x: entry.x + incidentDir.x * 180,
+        y: entry.y + incidentDir.y * 180,
+      };
+      drawLine(extIncEnd.x, extIncEnd.y, emergentEnd.x, emergentEnd.y, '#888', 1, true);
+      labelAt('δ = ' + fmt(result.delta_deg, 1) + '°',
+        (extIncEnd.x * 0.3 + emergentEnd.x * 0.7),
+        (extIncEnd.y * 0.3 + emergentEnd.y * 0.7) - 14,
+        '#F59E0B', 11);
+    } else {
+      // TIR: reflect off right face
+      // Reflected ray inside prism
+      const dotN = refractDir.x * rightNorm.x + refractDir.y * rightNorm.y;
+      const reflDir = {
+        x: refractDir.x - 2 * dotN * rightNorm.x,
+        y: refractDir.y - 2 * dotN * rightNorm.y,
+      };
+      const reflEnd = { x: exit.x + reflDir.x * 100, y: exit.y + reflDir.y * 100 };
+      drawLine(exit.x, exit.y, reflEnd.x, reflEnd.y, '#EF4444', 2, false, true);
+      labelAt('TIR', (exit.x + reflEnd.x)/2 + 10, (exit.y + reflEnd.y)/2 - 10, '#EF4444', 11);
+    }
+  } else {
+    // Exam mode: only show incident ray stub
+    // Already drawn above
+  }
+
+  updateTelemetry();
+}
+
+// ═══════════════════════════════════════════════════════════
+// MAIN RENDER
+// ═══════════════════════════════════════════════════════════
+function render() {
+  if (!CW || !CH) return;
+  const s = STATE.systemType;
+  if (s === 'prism') {
+    renderPrism();
+  } else {
+    renderLens();
+  }
+  if (STATE.mode === 'sandbox') updateSummary();
+  // Note: renderLens/renderPrism each call updateTelemetry() at their tail —
+  // no second call needed here to avoid duplicate DOM writes.
+}
+
+// ═══════════════════════════════════════════════════════════
+// DRAG OBJECT (Sandbox mode only)
+// ═══════════════════════════════════════════════════════════
+let dragging = false;
+let dragStartX = 0;
+let dragStartUMag = 0;
+
+canvas.addEventListener('mousedown', e => {
+  if (STATE.mode === 'exam') return;
+  const s = STATE.systemType;
+  if (s === 'prism') return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const OX = CW * 0.5;
+  const scale = (CW * 0.44) / 90;
+  const objCmX = STATE.params.uMag * -1; // negative
+  const objPxX = OX + objCmX * scale;
+  if (Math.abs(mx - objPxX) < 20) {
+    dragging = true;
+    dragStartX = mx;
+    dragStartUMag = STATE.params.uMag;
+  }
+});
+
+canvas.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const scale = (CW * 0.44) / 90;
+  const delta_cm = (mx - dragStartX) / scale;
+  // Object moves left (more negative = more uMag)
+  const newUMag = clamp(dragStartUMag - delta_cm, 5, 80);
+  STATE.params.uMag = newUMag;
+  // Sync sliders
+  const slid = document.getElementById('sb-u-slider');
+  const num  = document.getElementById('sb-u-num');
+  if (slid) slid.value = newUMag.toFixed(1);
+  if (num)  num.value  = newUMag.toFixed(1);
+  render();
+});
+
+canvas.addEventListener('mouseup',    () => { dragging = false; });
+canvas.addEventListener('mouseleave', () => { dragging = false; });
+
+// Touch drag
+canvas.addEventListener('touchstart', e => {
+  if (STATE.mode === 'exam' || STATE.systemType === 'prism') return;
+  const touch = e.touches[0];
+  const rect = canvas.getBoundingClientRect();
+  const mx = touch.clientX - rect.left;
+  const OX = CW * 0.5;
+  const scale = (CW * 0.44) / 90;
+  const objPxX = OX + STATE.params.uMag * -1 * scale;
+  if (Math.abs(mx - objPxX) < 30) {
+    dragging = true;
+    dragStartX = mx;
+    dragStartUMag = STATE.params.uMag;
+  }
+}, { passive: true });
+canvas.addEventListener('touchmove', e => {
+  if (!dragging) return;
+  const touch = e.touches[0];
+  const rect = canvas.getBoundingClientRect();
+  const mx = touch.clientX - rect.left;
+  const scale = (CW * 0.44) / 90;
+  const delta_cm = (mx - dragStartX) / scale;
+  STATE.params.uMag = clamp(dragStartUMag - delta_cm, 5, 80);
+  const slid = document.getElementById('sb-u-slider');
+  const num  = document.getElementById('sb-u-num');
+  if (slid) slid.value = STATE.params.uMag.toFixed(1);
+  if (num)  num.value  = STATE.params.uMag.toFixed(1);
+  render();
+}, { passive: true });
+canvas.addEventListener('touchend', () => { dragging = false; });
+
+// Cursor hint
+canvas.addEventListener('mousemove', e => {
+  if (STATE.mode === 'exam' || STATE.systemType === 'prism') return;
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const OX = CW * 0.5;
+  const scale = (CW * 0.44) / 90;
+  const objPxX = OX + STATE.params.uMag * -1 * scale;
+  canvas.style.cursor = Math.abs(mx - objPxX) < 20 ? 'ew-resize' : 'default';
+});
+
+// ═══════════════════════════════════════════════════════════
+// SELF-VERIFICATION (console only, no blocking server)
+// ═══════════════════════════════════════════════════════════
+(function selfVerify() {
+  const errors = [];
+
+  // 1. Convex lens normal case: f=15, u=-30 → v=30, m=-1
+  let r = lensCalc(15, 30, 3, true);
+  if (Math.abs(r.v - 30) > 0.01) errors.push('Convex lens: v should be 30, got ' + r.v);
+  if (Math.abs(r.m - (-1)) > 0.01) errors.push('Convex lens: m should be -1, got ' + r.m);
+  if (r.nature !== 'REAL & INVERTED') errors.push('Convex lens: nature wrong: ' + r.nature);
+
+  // 2. Convex lens at singularity (u = -f): v = ∞
+  r = lensCalc(15, 15, 3, true);
+  if (isFinite(r.v)) errors.push('Convex at-focus: v should be Infinity, got ' + r.v);
+  if (isFinite(r.m)) errors.push('Convex at-focus: m should be Infinity');
+
+  // 3. Convex lens inside F: f=15, u=-10 → v=-30, m=3 (virtual erect magnified)
+  r = lensCalc(15, 10, 3, true);
+  if (Math.abs(r.v - (-30)) > 0.01) errors.push('Convex inside-F: v should be -30, got ' + r.v);
+  if (r.nature !== 'VIRTUAL & ERECT') errors.push('Convex inside-F: nature wrong: ' + r.nature);
+
+  // 4. Concave lens: f=-10, u=-20 → v=-200/30≈-6.667
+  r = lensCalc(10, 20, 3, false);
+  if (Math.abs(r.v - (-200/30)) > 0.01) errors.push('Concave: v wrong, got ' + r.v);
+  if (r.nature !== 'VIRTUAL & ERECT') errors.push('Concave: nature wrong: ' + r.nature);
+
+  // 5. Prism normal emergence: A=60, n=1.5, i=45
+  let p = prismCalc(60, 1.5, 45);
+  if (p.tir) errors.push('Prism 60/1.5/45: should NOT be TIR');
+  if (p.e_deg === null || !isFinite(p.e_deg)) errors.push('Prism: e should be finite, got ' + p.e_deg);
+  // Snell at face 1: sin(45)/1.5 = sin(r1)
+  const expR1 = Math.asin(Math.sin(rad(45)) / 1.5) * 180 / Math.PI;
+  if (Math.abs(p.r1_deg - expR1) > 0.01) errors.push('Prism r1 wrong: ' + p.r1_deg + ' vs ' + expR1);
+  // Delta = i + e - A
+  if (!p.tir && Math.abs(p.delta_deg - (45 + p.e_deg - 60)) > 0.01)
+    errors.push('Prism delta formula wrong: ' + p.delta_deg);
+
+  // 6. Prism TIR: A=60, n=1.5, i=20 → r2 > thetaC → TIR, NO NaN
+  p = prismCalc(60, 1.5, 20);
+  if (isNaN(p.r1_deg)) errors.push('Prism TIR: r1_deg is NaN');
+  if (isNaN(p.r2_deg)) errors.push('Prism TIR: r2_deg is NaN');
+  if (!p.tir) errors.push('Prism A=60,n=1.5,i=20 should trigger TIR (r2≈46.8°>thetaC≈41.8°)');
+  if (p.e_deg !== null) errors.push('Prism TIR: e_deg should be null, got ' + p.e_deg);
+
+  // 7. Grading — empty string (critical: isNaN('') === false in JS)
+  const g_empty = gradeValue('', 30, 'v');
+  if (g_empty.status !== 'empty') errors.push('Grade empty string: should be "empty", got ' + g_empty.status);
+
+  // 8. Grading — non-numeric string
+  const g_nan = gradeValue('abc', 30, 'v');
+  if (g_nan.status !== 'empty') errors.push('Grade "abc": should be "empty", got ' + g_nan.status);
+
+  // 9. Grading — correct answer within tolerance
+  const g_pass = gradeValue(30, 30, 'v');
+  if (g_pass.status !== 'pass') errors.push('Grade 30==30: should pass, got ' + g_pass.status);
+
+  // 10. Grading — sign convention error (right magnitude, wrong sign)
+  const g_sign = gradeValue(-30, 30, 'v');
+  if (g_sign.status !== 'sign') errors.push('Grade -30 vs 30: should be "sign", got ' + g_sign.status);
+
+  // 11. Grading — wrong value
+  const g_fail = gradeValue(99, 30, 'v');
+  if (g_fail.status !== 'fail') errors.push('Grade 99 vs 30: should be "fail", got ' + g_fail.status);
+
+  // 12. Grading — null truth (prism TIR edge-case safety)
+  const g_null = gradeValue('45', null, 'e (°)');
+  if (g_null.status !== 'fail') errors.push('Grade with null truth: should be "fail", got ' + g_null.status);
+
+  if (errors.length > 0) {
+    errors.forEach(e => console.warn('[VectorLab QA]', e));
+    console.error('[VectorLab QA] ' + errors.length + ' self-check(s) FAILED — see warnings above');
+  } else {
+    console.log('[VectorLab QA] All self-checks passed ✓');
+  }
+})();
+
+</script>
+</body>
+</html>

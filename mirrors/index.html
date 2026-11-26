@@ -1,0 +1,1607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VectorLab // Module 01: Reflection &amp; Spherical Mirrors</title>
+  <style>
+    :root {
+      --bg-base: #0A0A0A;
+      --bg-surface: #111111;
+      --bg-elevated: #161616;
+      --border: #262626;
+      --border-strong: #3F3F46;
+      --text-primary: #FFFFFF;
+      --text-secondary: #A1A1AA;
+      --text-muted: #71717A;
+      --accent-pass: #22C55E;
+      --accent-fail: #EF4444;
+      --accent-real: #22C55E;
+      --accent-virtual: #38BDF8;
+      --accent-incident: #E4E4E7;
+      --accent-reflected: #F59E0B;
+      --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    /* Header Bar */
+    .header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      background-color: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .hub-link {
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      text-decoration: none;
+      border: 1px solid var(--border);
+      background-color: var(--bg-base);
+      padding: 4px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .hub-link:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+      background-color: var(--bg-elevated);
+    }
+
+    .header-title {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .mode-toggle {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      background-color: var(--bg-base);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .mode-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      padding: 6px 12px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .mode-btn.active {
+      background-color: var(--text-primary);
+      color: var(--bg-base);
+    }
+
+    .mode-btn:not(.active):hover {
+      color: var(--text-primary);
+      background-color: var(--bg-elevated);
+    }
+
+    .mirror-select {
+      appearance: none;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      padding: 6px 28px 6px 10px;
+      cursor: pointer;
+      background-image: linear-gradient(45deg, transparent 50%, var(--text-secondary) 50%),
+                        linear-gradient(135deg, var(--text-secondary) 50%, transparent 50%);
+      background-position: calc(100% - 14px) 11px, calc(100% - 9px) 11px;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+    }
+
+    .mirror-select:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+    }
+
+    /* Left Pane (65%) */
+    .left-pane {
+      flex: 0 0 65%;
+      width: 65%;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      min-width: 0;
+      min-height: 0;
+      background-color: var(--bg-base);
+    }
+
+    .canvas-container {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    #optical-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .canvas-legend {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 5px 9px;
+      background-color: rgba(17, 17, 17, 0.86);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-secondary);
+      pointer-events: none;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-swatch {
+      width: 12px;
+      height: 2px;
+      display: inline-block;
+    }
+
+    .legend-swatch.dashed {
+      border-top: 2px dashed var(--accent-virtual);
+      height: 0;
+    }
+
+    /* Bottom Telemetry Strip */
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-top: 1px solid var(--border);
+      background-color: var(--bg-surface);
+      flex-shrink: 0;
+    }
+
+    .telemetry-cell {
+      padding: 8px 12px;
+      border-right: 1px solid var(--border);
+      min-width: 0;
+    }
+
+    .telemetry-cell:last-child {
+      border-right: none;
+    }
+
+    .telemetry-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .telemetry-value {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .telemetry-value.real {
+      color: var(--accent-real);
+    }
+
+    .telemetry-value.virtual {
+      color: var(--accent-virtual);
+    }
+
+    /* Right Pane (35%) */
+    .right-pane {
+      flex: 0 0 35%;
+      width: 35%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 14px;
+      background-color: var(--bg-base);
+      overflow-y: auto;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    .card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 12px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 3px;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      background-color: var(--bg-base);
+    }
+
+    .badge.pass {
+      color: var(--accent-pass);
+      border-color: rgba(34, 197, 94, 0.4);
+      background-color: rgba(34, 197, 94, 0.08);
+    }
+
+    .badge.fail {
+      color: var(--accent-fail);
+      border-color: rgba(239, 68, 68, 0.4);
+      background-color: rgba(239, 68, 68, 0.08);
+    }
+
+    /* Sliders & Parameter Controls */
+    .control-group {
+      margin-bottom: 11px;
+    }
+
+    .control-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .control-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .control-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .control-label span.sym {
+      font-family: var(--font-mono);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .control-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .num-input {
+      width: 74px;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 3px 6px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      text-align: right;
+    }
+
+    .num-input:focus {
+      outline: none;
+      border-color: var(--text-primary);
+    }
+
+    .num-input:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .unit-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      min-width: 18px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #FFFFFF;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Analytical Summary Table */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .summary-item {
+      background-color: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 7px 9px;
+    }
+
+    .summary-item.full {
+      grid-column: 1 / -1;
+    }
+
+    .summary-k {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .summary-v {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .formula-bar {
+      margin-top: 10px;
+      padding: 7px 9px;
+      background-color: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* Exam Mode */
+    .exam-prompt {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-primary);
+      background-color: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+
+    .exam-field {
+      margin-bottom: 10px;
+    }
+
+    .exam-field-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .exam-field-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+
+    .exam-input {
+      width: 100%;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 7px 10px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    .exam-input:focus {
+      outline: none;
+      border-color: var(--text-primary);
+    }
+
+    .grade-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      min-height: 18px;
+      flex-wrap: wrap;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      background-color: var(--bg-elevated);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      padding: 8px 12px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover {
+      background-color: #222222;
+      border-color: var(--text-secondary);
+    }
+
+    .btn-primary {
+      flex: 1;
+      background-color: var(--text-primary);
+      color: var(--bg-base);
+      border-color: var(--text-primary);
+    }
+
+    .btn-primary:hover {
+      background-color: #E4E4E7;
+      border-color: #E4E4E7;
+    }
+
+    .exam-feedback {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 3px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      border: 1px solid var(--border);
+      background-color: var(--bg-base);
+      color: var(--text-secondary);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Mobile & Tablet Responsive Stack */
+    @media (max-width: 960px) {
+      .app-shell {
+        height: auto;
+        min-height: 100vh;
+        overflow-x: hidden;
+        overflow-y: auto;
+      }
+
+      .header-bar {
+        flex-wrap: wrap;
+        padding: 10px 12px;
+      }
+
+      .header-brand {
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .header-title {
+        width: auto;
+        flex: 1 1 200px;
+        white-space: normal;
+        font-size: 11px;
+      }
+
+      .header-controls {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .workspace {
+        flex-direction: column;
+        flex: none;
+      }
+
+      .left-pane, .right-pane {
+        flex: none;
+        width: 100%;
+        border-right: none;
+      }
+
+      .left-pane {
+        border-bottom: 1px solid var(--border);
+      }
+
+      .canvas-container {
+        height: 320px;
+        flex: none;
+      }
+
+      .telemetry-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .telemetry-cell:nth-child(2) {
+        border-right: none;
+      }
+
+      .telemetry-cell:nth-child(1),
+      .telemetry-cell:nth-child(2) {
+        border-bottom: 1px solid var(--border);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="header-bar">
+      <div class="header-brand">
+        <a href="../index.html" class="hub-link" data-testid="nav-hub">← HUB</a>
+        <div class="header-title">VECTORLAB // MODULE 01: REFLECTION &amp; SPHERICAL MIRRORS — CBSE &amp; ISC CLASS X / XII</div>
+      </div>
+      <div class="header-controls">
+        <div class="mode-toggle" role="group" aria-label="Workspace Mode">
+          <button type="button" class="mode-btn active" id="btn-sandbox" data-testid="mode-sandbox">SANDBOX</button>
+          <button type="button" class="mode-btn" id="btn-exam" data-testid="mode-exam">EXAM MODE</button>
+        </div>
+        <select id="mirror-select" class="mirror-select" data-testid="mirror-select" aria-label="Mirror Type">
+          <option value="concave">Concave Mirror</option>
+          <option value="convex">Convex Mirror</option>
+        </select>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- Left Pane: Optical Bench + Telemetry -->
+      <section class="left-pane">
+        <div class="canvas-container">
+          <canvas id="optical-canvas"></canvas>
+          <div class="canvas-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background: var(--accent-incident);"></span>Incident</span>
+            <span class="legend-item"><span class="legend-swatch" style="background: var(--accent-reflected);"></span>Reflected</span>
+            <span class="legend-item"><span class="legend-swatch dashed"></span>Virtual</span>
+          </div>
+        </div>
+        <div class="telemetry-strip">
+          <div class="telemetry-cell">
+            <div class="telemetry-label">Image Pos (v)</div>
+            <div class="telemetry-value" id="tel-v">--</div>
+          </div>
+          <div class="telemetry-cell">
+            <div class="telemetry-label">Magnification (m)</div>
+            <div class="telemetry-value" id="tel-m">--</div>
+          </div>
+          <div class="telemetry-cell">
+            <div class="telemetry-label">Image Height (h<sub>i</sub>)</div>
+            <div class="telemetry-value" id="tel-hi">--</div>
+          </div>
+          <div class="telemetry-cell">
+            <div class="telemetry-label">Image Nature</div>
+            <div class="telemetry-value" id="tel-nature">--</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Pane: Controls & Exam Grader -->
+      <aside class="right-pane">
+        <!-- Parameters Card -->
+        <section class="card" id="controls-card">
+          <div class="card-header">
+            <span class="card-title">Optical Bench Parameters</span>
+            <span class="badge" id="convention-badge">NEW CARTESIAN</span>
+          </div>
+
+          <div class="control-group">
+            <div class="control-top">
+              <label class="control-label" for="input-f-num">Focal Length <span class="sym">|f|</span></label>
+              <div class="control-input-wrap">
+                <input type="number" id="input-f-num" class="num-input" min="5" max="30" step="0.5" value="15" />
+                <span class="unit-tag">cm</span>
+              </div>
+            </div>
+            <input type="range" id="input-f-range" min="5" max="30" step="0.5" value="15" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-top">
+              <label class="control-label" for="input-u-num">Object Distance <span class="sym">|u|</span></label>
+              <div class="control-input-wrap">
+                <input type="number" id="input-u-num" class="num-input" min="5" max="80" step="0.5" value="35" />
+                <span class="unit-tag">cm</span>
+              </div>
+            </div>
+            <input type="range" id="input-u-range" min="5" max="80" step="0.5" value="35" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-top">
+              <label class="control-label" for="input-ho-num">Object Height <span class="sym">h<sub>o</sub></span></label>
+              <div class="control-input-wrap">
+                <input type="number" id="input-ho-num" class="num-input" min="1" max="10" step="0.5" value="4" />
+                <span class="unit-tag">cm</span>
+              </div>
+            </div>
+            <input type="range" id="input-ho-range" min="1" max="10" step="0.5" value="4" />
+          </div>
+        </section>
+
+        <!-- Analytical Summary Card (Sandbox Only) -->
+        <section class="card" id="summary-card">
+          <div class="card-header">
+            <span class="card-title">Analytical Summary</span>
+            <span class="badge" id="case-badge">BEYOND C</span>
+          </div>
+          <div class="summary-grid">
+            <div class="summary-item">
+              <div class="summary-k">Focal Length (f)</div>
+              <div class="summary-v" id="sum-f">-15.00 cm</div>
+            </div>
+            <div class="summary-item">
+              <div class="summary-k">Object Distance (u)</div>
+              <div class="summary-v" id="sum-u">-35.00 cm</div>
+            </div>
+            <div class="summary-item">
+              <div class="summary-k">Image Distance (v)</div>
+              <div class="summary-v" id="sum-v">-26.25 cm</div>
+            </div>
+            <div class="summary-item">
+              <div class="summary-k">Magnification (m)</div>
+              <div class="summary-v" id="sum-m">-0.75</div>
+            </div>
+            <div class="summary-item">
+              <div class="summary-k">Image Height (h<sub>i</sub>)</div>
+              <div class="summary-v" id="sum-hi">-3.00 cm</div>
+            </div>
+            <div class="summary-item">
+              <div class="summary-k">Curvature (C = 2f)</div>
+              <div class="summary-v" id="sum-c">-30.00 cm</div>
+            </div>
+            <div class="summary-item full">
+              <div class="summary-k">Image Nature &amp; Orientation</div>
+              <div class="summary-v" id="sum-nature">REAL &amp; INVERTED</div>
+            </div>
+          </div>
+          <div class="formula-bar">
+            <span>1/v + 1/u = 1/f</span>
+            <span>m = -v/u = h<sub>i</sub>/h<sub>o</sub></span>
+          </div>
+        </section>
+
+        <!-- Exam Grader Card (Exam Mode Only) -->
+        <section class="card hidden" id="exam-card">
+          <div class="card-header">
+            <span class="card-title">CBSE / ISC Assessment</span>
+            <span class="badge" id="seed-badge">SEED #0000</span>
+          </div>
+
+          <div class="exam-prompt" id="exam-prompt"></div>
+
+          <div class="exam-field">
+            <div class="exam-field-head">
+              <label class="exam-field-label" for="exam-v">Signed Image Position v (cm)</label>
+            </div>
+            <input type="text" inputmode="decimal" id="exam-v" class="exam-input" data-testid="input-v" placeholder="e.g. -24.00" />
+            <div class="grade-row" id="grade-row-v">
+              <span class="badge hidden" id="grade-status-v" data-testid="grade-status-v"></span>
+              <span class="badge fail hidden" id="grade-sign-v">SIGN CONVENTION ERROR</span>
+            </div>
+          </div>
+
+          <div class="exam-field">
+            <div class="exam-field-head">
+              <label class="exam-field-label" for="exam-m">Signed Magnification m</label>
+            </div>
+            <input type="text" inputmode="decimal" id="exam-m" class="exam-input" data-testid="input-m" placeholder="e.g. -0.60" />
+            <div class="grade-row" id="grade-row-m">
+              <span class="badge hidden" id="grade-status-m" data-testid="grade-status-m"></span>
+              <span class="badge fail hidden" id="grade-sign-m">SIGN CONVENTION ERROR</span>
+            </div>
+          </div>
+
+          <div class="exam-field">
+            <div class="exam-field-head">
+              <label class="exam-field-label" for="exam-hi">Signed Image Height h<sub>i</sub> (cm)</label>
+            </div>
+            <input type="text" inputmode="decimal" id="exam-hi" class="exam-input" data-testid="input-hi" placeholder="e.g. -2.40" />
+            <div class="grade-row" id="grade-row-hi">
+              <span class="badge hidden" id="grade-status-hi" data-testid="grade-status-hi"></span>
+              <span class="badge fail hidden" id="grade-sign-hi">SIGN CONVENTION ERROR</span>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btn-submit-exam" data-testid="submit-exam">SUBMIT ANSWER</button>
+            <button type="button" class="btn" id="btn-new-question" data-testid="new-question">New Question</button>
+          </div>
+
+          <div class="exam-feedback hidden" id="exam-feedback"></div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // --- Application State ---
+      const state = {
+        mode: 'sandbox',         // 'sandbox' | 'exam'
+        mirrorType: 'concave',   // 'concave' | 'convex'
+        fMag: 15,                // 5..30 cm
+        uMag: 35,                // 5..80 cm
+        ho: 4,                   // 1..10 cm
+        seed: null,
+        examSubmitted: false,
+        lastGradeResult: null,
+        isDragging: false
+      };
+
+      // --- DOM References ---
+      const canvas = document.getElementById('optical-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const btnSandbox = document.getElementById('btn-sandbox');
+      const btnExam = document.getElementById('btn-exam');
+      const mirrorSelect = document.getElementById('mirror-select');
+
+      const inputFNum = document.getElementById('input-f-num');
+      const inputFRange = document.getElementById('input-f-range');
+      const inputUNum = document.getElementById('input-u-num');
+      const inputURange = document.getElementById('input-u-range');
+      const inputHoNum = document.getElementById('input-ho-num');
+      const inputHoRange = document.getElementById('input-ho-range');
+
+      const summaryCard = document.getElementById('summary-card');
+      const examCard = document.getElementById('exam-card');
+
+      const telV = document.getElementById('tel-v');
+      const telM = document.getElementById('tel-m');
+      const telHi = document.getElementById('tel-hi');
+      const telNature = document.getElementById('tel-nature');
+
+      const sumF = document.getElementById('sum-f');
+      const sumU = document.getElementById('sum-u');
+      const sumV = document.getElementById('sum-v');
+      const sumM = document.getElementById('sum-m');
+      const sumHi = document.getElementById('sum-hi');
+      const sumC = document.getElementById('sum-c');
+      const sumNature = document.getElementById('sum-nature');
+      const caseBadge = document.getElementById('case-badge');
+
+      const seedBadge = document.getElementById('seed-badge');
+      const examPrompt = document.getElementById('exam-prompt');
+      const examInputV = document.getElementById('exam-v');
+      const examInputM = document.getElementById('exam-m');
+      const examInputHi = document.getElementById('exam-hi');
+      const btnSubmitExam = document.getElementById('btn-submit-exam');
+      const btnNewQuestion = document.getElementById('btn-new-question');
+      const examFeedback = document.getElementById('exam-feedback');
+
+      // --- Physics Engine (New Cartesian Sign Convention) ---
+      function getSignedParams() {
+        const f = state.mirrorType === 'concave' ? -state.fMag : state.fMag;
+        const u = -state.uMag;
+        const ho = state.ho;
+        return { f, u, ho };
+      }
+
+      function computeGroundTruth() {
+        const { f, u, ho } = getSignedParams();
+        const isAtFocus = state.mirrorType === 'concave' && Math.abs(u - f) < 0.05;
+
+        if (isAtFocus) {
+          return {
+            v: Infinity,
+            m: Infinity,
+            hi: Infinity,
+            nature: 'REAL & INVERTED (AT INFINITY)',
+            isAtFocus: true
+          };
+        }
+
+        const v = (u * f) / (u - f);
+        const m = -v / u;
+        const hi = m * ho;
+        const nature = v < 0 ? 'REAL & INVERTED' : 'VIRTUAL & ERECT';
+
+        return { v, m, hi, nature, isAtFocus: false };
+      }
+
+      function getCaseLabel(f, u) {
+        if (state.mirrorType === 'convex') return 'CONVEX (ALL u)';
+        if (Math.abs(u - f) < 0.05) return 'AT F';
+        if (Math.abs(u - 2 * f) < 0.05) return 'AT C';
+        if (u < 2 * f) return 'BEYOND C';
+        if (u > 2 * f && u < f) return 'BETWEEN C & F';
+        return 'BETWEEN F & P';
+      }
+
+      // --- Deterministic PRNG for Seeded Exam Questions ---
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function generateQuestion(customSeed) {
+        const seed = typeof customSeed === 'number'
+          ? customSeed
+          : Math.floor(1000 + Math.random() * 9000);
+        const rng = mulberry32(seed);
+
+        state.seed = seed;
+        state.mirrorType = rng() < 0.65 ? 'concave' : 'convex';
+        state.fMag = Math.round((8 + rng() * 20) * 2) / 2; // 8..28 cm in 0.5 steps
+
+        let uMagCandidate;
+        let guard = 0;
+        do {
+          uMagCandidate = Math.round((6 + rng() * 64) * 2) / 2; // 6..70 cm
+          guard++;
+        } while (
+          state.mirrorType === 'concave' &&
+          Math.abs(uMagCandidate - state.fMag) < 4 &&
+          guard < 50
+        );
+
+        state.uMag = uMagCandidate;
+        state.ho = Math.round((2 + rng() * 6) * 2) / 2; // 2..8 cm
+        state.examSubmitted = false;
+        state.lastGradeResult = null;
+
+        clearExamUI();
+        renderAll();
+      }
+
+      function clearExamUI() {
+        examInputV.value = '';
+        examInputM.value = '';
+        examInputHi.value = '';
+        examFeedback.classList.add('hidden');
+        examFeedback.textContent = '';
+
+        ['v', 'm', 'hi'].forEach((key) => {
+          const statusEl = document.getElementById(`grade-status-${key}`);
+          const signEl = document.getElementById(`grade-sign-${key}`);
+          statusEl.className = 'badge hidden';
+          statusEl.textContent = '';
+          signEl.classList.add('hidden');
+        });
+      }
+
+      // --- Grading Logic (+/- 1.5% Tolerance + Strict Sign Convention) ---
+      function gradeField(rawStr, trueVal) {
+        const trimmed = String(rawStr ?? '').trim();
+        if (!trimmed) {
+          return { valid: false, status: 'FAIL', signError: false, userVal: NaN, trueVal };
+        }
+        const userVal = Number(trimmed);
+        if (!Number.isFinite(userVal)) {
+          return { valid: false, status: 'FAIL', signError: false, userVal: NaN, trueVal };
+        }
+
+        const absTrue = Math.abs(trueVal);
+        const absUser = Math.abs(userVal);
+        const tol = 0.015 * absTrue;
+        const magWithinTol = Math.abs(absUser - absTrue) <= tol;
+        const signMatches = Math.sign(userVal) === Math.sign(trueVal);
+
+        if (signMatches && Math.abs(userVal - trueVal) <= tol) {
+          return { valid: true, status: 'PASS', signError: false, userVal, trueVal };
+        }
+        if (magWithinTol && !signMatches) {
+          return { valid: true, status: 'FAIL', signError: true, userVal, trueVal };
+        }
+        return { valid: true, status: 'FAIL', signError: false, userVal, trueVal };
+      }
+
+      function handleExamSubmit() {
+        const gt = computeGroundTruth();
+        const resV = gradeField(examInputV.value, gt.v);
+        const resM = gradeField(examInputM.value, gt.m);
+        const resHi = gradeField(examInputHi.value, gt.hi);
+
+        const allValidInputs = resV.valid && resM.valid && resHi.valid;
+        const passed = resV.status === 'PASS' && resM.status === 'PASS' && resHi.status === 'PASS';
+
+        const results = { v: resV, m: resM, hi: resHi };
+        ['v', 'm', 'hi'].forEach((key) => {
+          const r = results[key];
+          const statusEl = document.getElementById(`grade-status-${key}`);
+          const signEl = document.getElementById(`grade-sign-${key}`);
+
+          statusEl.classList.remove('hidden', 'pass', 'fail');
+          if (r.status === 'PASS') {
+            statusEl.classList.add('pass');
+            statusEl.textContent = 'PASS';
+            signEl.classList.add('hidden');
+          } else {
+            statusEl.classList.add('fail');
+            statusEl.textContent = r.valid ? 'FAIL' : 'INVALID INPUT';
+            if (r.signError) {
+              signEl.classList.remove('hidden');
+            } else {
+              signEl.classList.add('hidden');
+            }
+          }
+        });
+
+        state.lastGradeResult = {
+          passed,
+          v: resV,
+          m: resM,
+          hi: resHi
+        };
+
+        if (allValidInputs) {
+          state.examSubmitted = true;
+          examFeedback.classList.remove('hidden');
+          examFeedback.textContent = passed
+            ? 'ALL CHECKS PASSED (±1.5% tolerance & Cartesian sign verified). Ray diagram revealed.'
+            : 'REVIEW REQUIRED: Ray diagram & ground truth revealed on optical bench.';
+        } else {
+          examFeedback.classList.remove('hidden');
+          examFeedback.textContent = 'Enter valid signed numeric values for v, m, and hᵢ to reveal the ray diagram.';
+        }
+
+        renderAll();
+      }
+
+      // --- UI Sync ---
+      function formatNum(val, suffix = '') {
+        if (!Number.isFinite(val)) return '∞';
+        return `${val.toFixed(2)}${suffix}`;
+      }
+
+      function syncControls() {
+        const isExam = state.mode === 'exam';
+
+        btnSandbox.classList.toggle('active', !isExam);
+        btnExam.classList.toggle('active', isExam);
+        mirrorSelect.value = state.mirrorType;
+        mirrorSelect.disabled = isExam;
+
+        [inputFNum, inputFRange, inputUNum, inputURange, inputHoNum, inputHoRange].forEach((el) => {
+          el.disabled = isExam;
+        });
+
+        inputFNum.value = state.fMag;
+        inputFRange.value = state.fMag;
+        inputUNum.value = state.uMag;
+        inputURange.value = state.uMag;
+        inputHoNum.value = state.ho;
+        inputHoRange.value = state.ho;
+
+        summaryCard.classList.toggle('hidden', isExam);
+        examCard.classList.toggle('hidden', !isExam);
+
+        const { f, u, ho } = getSignedParams();
+        const gt = computeGroundTruth();
+
+        // Update Summary Card (Sandbox)
+        sumF.textContent = formatNum(f, ' cm');
+        sumU.textContent = formatNum(u, ' cm');
+        sumV.textContent = gt.isAtFocus ? '∞' : formatNum(gt.v, ' cm');
+        sumM.textContent = gt.isAtFocus ? '∞' : formatNum(gt.m);
+        sumHi.textContent = gt.isAtFocus ? '∞' : formatNum(gt.hi, ' cm');
+        sumC.textContent = formatNum(2 * f, ' cm');
+        sumNature.textContent = gt.nature;
+        caseBadge.textContent = getCaseLabel(f, u);
+
+        // Update Telemetry Strip (Masked in Exam Mode until valid submission)
+        const hideTelemetry = isExam && !state.examSubmitted;
+        if (hideTelemetry) {
+          telV.textContent = '--.-- cm';
+          telM.textContent = '--.--';
+          telHi.textContent = '--.-- cm';
+          telNature.textContent = 'LOCKED';
+          telNature.className = 'telemetry-value';
+        } else {
+          telV.textContent = gt.isAtFocus ? '∞' : formatNum(gt.v, ' cm');
+          telM.textContent = gt.isAtFocus ? '∞' : formatNum(gt.m);
+          telHi.textContent = gt.isAtFocus ? '∞' : formatNum(gt.hi, ' cm');
+          telNature.textContent = gt.nature;
+          telNature.className = `telemetry-value ${(!gt.isAtFocus && gt.v > 0) ? 'virtual' : 'real'}`;
+        }
+
+        // Update Exam Prompt
+        if (isExam && state.seed !== null) {
+          seedBadge.textContent = `SEED #${state.seed}`;
+          const mirrorLabel = state.mirrorType === 'concave' ? 'concave' : 'convex';
+          examPrompt.innerHTML =
+            `An object of height <strong>h<sub>o</sub> = ${ho.toFixed(1)} cm</strong> is placed at a distance of ` +
+            `<strong>${state.uMag.toFixed(1)} cm</strong> in front of a <strong>${mirrorLabel} mirror</strong> ` +
+            `of focal length magnitude <strong>|f| = ${state.fMag.toFixed(1)} cm</strong>. ` +
+            `Using the New Cartesian Sign Convention, calculate <strong>v</strong>, <strong>m</strong>, and <strong>h<sub>i</sub></strong>.`;
+        }
+      }
+
+      // --- Canvas Optical Bench Rendering ---
+      let viewportTransform = null;
+
+      function computeViewport(width, height, f, u, ho, gt, showImage) {
+        const padLeft = 44;
+        const padRight = 36;
+        const padTop = 44;
+        const padBottom = 36;
+
+        const drawW = Math.max(120, width - padLeft - padRight);
+        const drawH = Math.max(100, height - padTop - padBottom);
+
+        const clampV = (!gt.isAtFocus && showImage && Math.abs(gt.v) <= 150)
+          ? gt.v
+          : (gt.isAtFocus ? -60 : Math.sign(gt.v) * 100);
+
+        const xCandidates = [0, f, 2 * f, u];
+        if (showImage) xCandidates.push(clampV);
+
+        const xMin = Math.min(...xCandidates) - 10;
+        const xMax = Math.max(...xCandidates) + 12;
+
+        const maxHi = (!gt.isAtFocus && showImage)
+          ? Math.min(80, Math.abs(gt.hi))
+          : ho;
+        const yExtent = Math.max(ho * 1.4, maxHi * 1.25, 8);
+
+        const scaleX = drawW / Math.max(20, xMax - xMin);
+        const scaleY = (drawH / 2) / yExtent;
+        const pxPerCmX = scaleX;
+        const pxPerCmY = Math.min(scaleY, Math.max(scaleX * 1.6, scaleX));
+
+        const originX = padLeft + (-xMin) * pxPerCmX;
+        const originY = padTop + drawH / 2;
+
+        return {
+          originX,
+          originY,
+          pxPerCmX,
+          pxPerCmY,
+          toPxX: (xCm) => originX + xCm * pxPerCmX,
+          toPxY: (yCm) => originY - yCm * pxPerCmY,
+          toCmX: (pxX) => (pxX - originX) / pxPerCmX
+        };
+      }
+
+      function drawArrowHead(x1, y1, x2, y2, color, size = 7) {
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - size * Math.cos(angle - Math.PI / 6), y2 - size * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - size * Math.cos(angle + Math.PI / 6), y2 - size * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawRaySegment(x1, y1, x2, y2, color, dashed = false, arrowAtMid = true) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.6;
+        if (dashed) ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.restore();
+
+        if (arrowAtMid && !dashed) {
+          const dist = Math.hypot(x2 - x1, y2 - y1);
+          if (dist > 28) {
+            const mx = (x1 + x2) * 0.5;
+            const my = (y1 + y2) * 0.5;
+            const ang = Math.atan2(y2 - y1, x2 - x1);
+            drawArrowHead(mx - Math.cos(ang) * 4, my - Math.sin(ang) * 4, mx + Math.cos(ang) * 4, my + Math.sin(ang) * 4, color, 6.5);
+          }
+        }
+      }
+
+      function drawObjectOrImageArrow(vp, xCm, hCm, labelBase, labelTip, color, dashed = false) {
+        const pxX = vp.toPxX(xCm);
+        const pxY0 = vp.toPxY(0);
+        const pxY1 = vp.toPxY(hCm);
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.4;
+        if (dashed) ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(pxX, pxY0);
+        ctx.lineTo(pxX, pxY1);
+        ctx.stroke();
+        ctx.restore();
+
+        drawArrowHead(pxX, pxY0, pxX, pxY1, color, 8);
+
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.font = '600 11px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        const tipOffset = hCm >= 0 ? -10 : 14;
+        const baseOffset = hCm >= 0 ? 15 : -8;
+        ctx.fillText(labelTip, pxX, pxY1 + tipOffset);
+        ctx.fillText(labelBase, pxX, pxY0 + baseOffset);
+        ctx.restore();
+      }
+
+      function drawMirror(vp, width, height) {
+        const px0 = vp.toPxX(0);
+        const py0 = vp.toPxY(0);
+        const halfH = Math.min(height * 0.40, 175);
+        const curveSag = 16; // subtle visual arc while ray math uses x = 0 paraxial plane
+        const dir = state.mirrorType === 'concave' ? -1 : 1;
+
+        // Paraxial tangent plane guide at x = 0
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.10)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath();
+        ctx.moveTo(px0, py0 - halfH - 12);
+        ctx.lineTo(px0, py0 + halfH + 12);
+        ctx.stroke();
+        ctx.restore();
+
+        // Curved spherical mirror arc centered at Pole P(0, 0)
+        ctx.save();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(px0 + dir * curveSag, py0 - halfH);
+        ctx.quadraticCurveTo(px0 - dir * curveSag, py0, px0 + dir * curveSag, py0 + halfH);
+        ctx.stroke();
+
+        // Hatched non-reflecting back surface (always on the right side x > 0)
+        ctx.strokeStyle = '#52525B';
+        ctx.lineWidth = 1;
+        const steps = 22;
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const omt = 1 - t;
+          const xArc = omt * omt * (px0 + dir * curveSag) + 2 * omt * t * (px0 - dir * curveSag) + t * t * (px0 + dir * curveSag);
+          const yArc = omt * omt * (py0 - halfH) + 2 * omt * t * py0 + t * t * (py0 + halfH);
+          ctx.beginPath();
+          ctx.moveTo(xArc, yArc);
+          ctx.lineTo(xArc + 7, yArc - 5);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawPrincipalAxisAndMarkers(vp, width, f) {
+        const py0 = vp.toPxY(0);
+
+        // Principal Axis
+        ctx.save();
+        ctx.strokeStyle = '#3F3F46';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(0, py0);
+        ctx.lineTo(width, py0);
+        ctx.stroke();
+        ctx.restore();
+
+        // Markers P, F, C with clean offset padding
+        const markers = [
+          { xCm: 0, label: 'P', dx: 10, dy: 16 },
+          { xCm: f, label: 'F', dx: 0, dy: 18 },
+          { xCm: 2 * f, label: 'C', dx: 0, dy: 18 }
+        ];
+
+        markers.forEach((m) => {
+          const px = vp.toPxX(m.xCm);
+          ctx.save();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.beginPath();
+          ctx.arc(px, py0, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#A1A1AA';
+          ctx.font = '600 11px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(m.label, px + m.dx, py0 + m.dy);
+          ctx.restore();
+        });
+      }
+
+      function drawPrincipalRays(vp, width, f, u, ho, gt) {
+        const incColor = '#E4E4E7';
+        const refColor = '#F59E0B';
+        const virColor = '#38BDF8';
+
+        const bx = vp.toPxX(u);
+        const by = vp.toPxY(ho);
+        const px0 = vp.toPxX(0);
+
+        // --- RAY 1: Parallel to principal axis -> hits (0, ho) ---
+        const m1y = vp.toPxY(ho);
+        drawRaySegment(bx, by, px0, m1y, incColor, false, true);
+
+        if (gt.isAtFocus) {
+          // Reflects through F = (f, 0) to left edge
+          const fx = vp.toPxX(f);
+          const fy = vp.toPxY(0);
+          const dx = fx - px0;
+          const dy = fy - m1y;
+          const tEdge = (0 - px0) / (dx || -1);
+          drawRaySegment(px0, m1y, 0, m1y + tEdge * dy, refColor, false, true);
+        } else if (gt.v < 0) {
+          // Real image: reflected ray passes through F and B'(v, hi) going left
+          const bpx = vp.toPxX(gt.v);
+          const bpy = vp.toPxY(gt.hi);
+          const dx = bpx - px0;
+          const dy = bpy - m1y;
+          const tEdge = dx < 0 ? Math.max(1.25, (12 - px0) / dx) : 1;
+          drawRaySegment(px0, m1y, px0 + dx * tEdge, m1y + dy * tEdge, refColor, false, true);
+        } else {
+          // Virtual image (v > 0): reflected ray diverges leftwards away from B'(v, hi), virtual extension dashed rightwards to F / B'
+          const bpx = vp.toPxX(gt.v);
+          const bpy = vp.toPxY(gt.hi);
+          const dx = px0 - bpx;
+          const dy = m1y - bpy;
+          const tLeft = dx < 0 ? (12 - px0) / dx : 1.5;
+          drawRaySegment(px0, m1y, px0 + dx * tLeft, m1y + dy * tLeft, refColor, false, true);
+
+          const fx = vp.toPxX(f);
+          const fy = vp.toPxY(0);
+          const endX = state.mirrorType === 'convex' ? fx : bpx;
+          const endY = state.mirrorType === 'convex' ? fy : bpy;
+          drawRaySegment(px0, m1y, endX, endY, virColor, true, false);
+        }
+
+        // --- RAY 2: Through/toward Focus F -> hits (0, hi) -> reflects parallel ---
+        if (!gt.isAtFocus) {
+          const m2y = vp.toPxY(gt.hi);
+          drawRaySegment(bx, by, px0, m2y, incColor, false, true);
+
+          if (gt.v < 0) {
+            const bpx = vp.toPxX(gt.v);
+            const targetX = Math.min(12, bpx - 30);
+            drawRaySegment(px0, m2y, targetX, m2y, refColor, false, true);
+          } else {
+            drawRaySegment(px0, m2y, 12, m2y, refColor, false, true);
+            drawRaySegment(px0, m2y, vp.toPxX(gt.v), m2y, virColor, true, false);
+          }
+        }
+
+        // --- RAY 3: Through/toward Center of Curvature C = (2f, 0) ---
+        if (Math.abs(u - 2 * f) >= 0.05) {
+          const y3 = ho * (-2 * f / (u - 2 * f));
+          const m3y = vp.toPxY(y3);
+          drawRaySegment(bx, by, px0, m3y, incColor, false, true);
+
+          if (gt.isAtFocus) {
+            // Reflects back through B and C(2f, 0) to left edge
+            const cx = vp.toPxX(2 * f);
+            const cy = vp.toPxY(0);
+            const dx = cx - px0;
+            const dy = cy - m3y;
+            const tEdge = dx < 0 ? Math.max(1.25, (12 - px0) / dx) : 1;
+            drawRaySegment(px0, m3y, px0 + dx * tEdge, m3y + dy * tEdge, refColor, false, true);
+          } else if (gt.v < 0) {
+            const bpx = vp.toPxX(gt.v);
+            const bpy = vp.toPxY(gt.hi);
+            const dx = bpx - px0;
+            const dy = bpy - m3y;
+            const tEdge = dx < 0 ? Math.max(1.25, (12 - px0) / dx) : 1;
+            drawRaySegment(px0, m3y, px0 + dx * tEdge, m3y + dy * tEdge, refColor, false, true);
+          } else {
+            const bpx = vp.toPxX(gt.v);
+            const bpy = vp.toPxY(gt.hi);
+            const dx = px0 - bpx;
+            const dy = m3y - bpy;
+            const tLeft = dx < 0 ? (12 - px0) / dx : 1.5;
+            drawRaySegment(px0, m3y, px0 + dx * tLeft, m3y + dy * tLeft, refColor, false, true);
+
+            const cx = vp.toPxX(2 * f);
+            const cy = vp.toPxY(0);
+            const endX = state.mirrorType === 'convex' ? cx : bpx;
+            const endY = state.mirrorType === 'convex' ? cy : bpy;
+            drawRaySegment(px0, m3y, endX, endY, virColor, true, false);
+          }
+        }
+      }
+
+      function renderCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const width = Math.max(200, Math.floor(rect.width));
+        const height = Math.max(180, Math.floor(rect.height));
+        const dpr = window.devicePixelRatio || 1;
+
+        if (canvas.width !== Math.floor(width * dpr) || canvas.height !== Math.floor(height * dpr)) {
+          canvas.width = Math.floor(width * dpr);
+          canvas.height = Math.floor(height * dpr);
+        }
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, width, height);
+
+        // Subtle optical bench grid
+        ctx.save();
+        ctx.strokeStyle = '#141414';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < width; x += 32) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, height);
+          ctx.stroke();
+        }
+        for (let y = 0; y < height; y += 32) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(width, y);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        const { f, u, ho } = getSignedParams();
+        const gt = computeGroundTruth();
+        const showRaysAndImage = state.mode === 'sandbox' || state.examSubmitted;
+
+        const vp = computeViewport(width, height, f, u, ho, gt, showRaysAndImage);
+        viewportTransform = vp;
+
+        drawPrincipalAxisAndMarkers(vp, width, f);
+        drawMirror(vp, width, height);
+
+        if (showRaysAndImage) {
+          drawPrincipalRays(vp, width, f, u, ho, gt);
+          if (!gt.isAtFocus && Math.abs(gt.v) <= 250) {
+            const isVirtual = gt.v > 0;
+            drawObjectOrImageArrow(
+              vp,
+              gt.v,
+              gt.hi,
+              "A'",
+              "B'",
+              isVirtual ? '#38BDF8' : '#22C55E',
+              isVirtual
+            );
+          }
+        }
+
+        // Always draw Object AB
+        drawObjectOrImageArrow(vp, u, ho, 'A', 'B', '#FFFFFF', false);
+      }
+
+      function renderAll() {
+        syncControls();
+        renderCanvas();
+      }
+
+      // --- Event Listeners ---
+      function bindRangePair(numEl, rangeEl, min, max, setter) {
+        const update = (raw) => {
+          const val = parseFloat(raw);
+          if (!Number.isFinite(val)) return;
+          const clamped = Math.min(max, Math.max(min, val));
+          setter(clamped);
+          renderAll();
+        };
+        rangeEl.addEventListener('input', (e) => update(e.target.value));
+        numEl.addEventListener('change', (e) => update(e.target.value));
+      }
+
+      bindRangePair(inputFNum, inputFRange, 5, 30, (v) => { state.fMag = v; });
+      bindRangePair(inputUNum, inputURange, 5, 80, (v) => { state.uMag = v; });
+      bindRangePair(inputHoNum, inputHoRange, 1, 10, (v) => { state.ho = v; });
+
+      mirrorSelect.addEventListener('change', (e) => {
+        state.mirrorType = e.target.value === 'convex' ? 'convex' : 'concave';
+        renderAll();
+      });
+
+      btnSandbox.addEventListener('click', () => {
+        if (state.mode === 'sandbox') return;
+        state.mode = 'sandbox';
+        state.seed = null;
+        state.examSubmitted = false;
+        state.lastGradeResult = null;
+        renderAll();
+      });
+
+      btnExam.addEventListener('click', () => {
+        if (state.mode === 'exam') return;
+        state.mode = 'exam';
+        generateQuestion();
+      });
+
+      btnNewQuestion.addEventListener('click', () => {
+        generateQuestion();
+      });
+
+      btnSubmitExam.addEventListener('click', handleExamSubmit);
+
+      // Draggable Object AB on Canvas (Sandbox Mode Only)
+      canvas.addEventListener('pointerdown', (e) => {
+        if (state.mode !== 'sandbox' || !viewportTransform) return;
+        const rect = canvas.getBoundingClientRect();
+        const pxX = e.clientX - rect.left;
+        const objPxX = viewportTransform.toPxX(-state.uMag);
+        if (Math.abs(pxX - objPxX) <= 18) {
+          state.isDragging = true;
+          canvas.setPointerCapture(e.pointerId);
+          canvas.style.cursor = 'grabbing';
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!viewportTransform) return;
+        const rect = canvas.getBoundingClientRect();
+        const pxX = e.clientX - rect.left;
+
+        if (state.isDragging && state.mode === 'sandbox') {
+          const cmX = viewportTransform.toCmX(pxX);
+          const uMag = Math.min(80, Math.max(5, Math.round((-cmX) * 2) / 2));
+          state.uMag = uMag;
+          renderAll();
+          return;
+        }
+
+        if (state.mode === 'sandbox') {
+          const objPxX = viewportTransform.toPxX(-state.uMag);
+          canvas.style.cursor = Math.abs(pxX - objPxX) <= 18 ? 'ew-resize' : 'default';
+        } else {
+          canvas.style.cursor = 'default';
+        }
+      });
+
+      const endDrag = () => {
+        if (state.isDragging) {
+          state.isDragging = false;
+          canvas.style.cursor = 'default';
+        }
+      };
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+
+      // Responsive Canvas Resize
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => renderCanvas());
+        ro.observe(canvas.parentElement);
+      }
+      window.addEventListener('resize', renderCanvas);
+
+      // --- Read-Only QA Hook ---
+      Object.defineProperty(window, '__VECTOR_STATE__', {
+        enumerable: true,
+        configurable: false,
+        get() {
+          const { f, u, ho } = getSignedParams();
+          const gt = computeGroundTruth();
+          return {
+            mode: state.mode,
+            mirrorType: state.mirrorType,
+            seed: state.seed,
+            params: { f, u, ho },
+            groundTruth: {
+              v: gt.v,
+              m: gt.m,
+              hi: gt.hi,
+              nature: gt.nature
+            },
+            lastGradeResult: state.lastGradeResult
+          };
+        }
+      });
+
+      // Initial Render
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
